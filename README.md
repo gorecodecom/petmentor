@@ -381,7 +381,8 @@ match, Sonic Blast has no entries). The CSV parser handles quoted fields with co
 
 ## Licence
 
-GPL-3.0, see `LICENSE` (it redistributes GPL-3.0 data). The notices the data sources require are in
+Copyright (C) 2026 PetMentor contributors. PetMentor is free software under the GNU General Public License,
+version 3; see `LICENSE` (it redistributes GPL-3.0 data). The notices the data sources require are in
 `THIRD_PARTY_NOTICES.md`. Not affiliated with Blizzard Entertainment.
 
 ## Release
