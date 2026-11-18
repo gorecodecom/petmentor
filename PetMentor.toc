@@ -1,0 +1,52 @@
+## Interface: 16001
+## Title: PetMentor
+## Notes: Shows which new pet ability ranks a hunter can still learn from beasts in a zone, and where those beasts are.
+## Notes-deDE: Zeigt Jägern, welche neuen Pet-Fähigkeitsränge sie in einer Zone noch von Wildtieren lernen können und wo diese zu finden sind.
+## Author: PetMentor contributors
+## Version: 1.0.0
+## SavedVariables: PetMentorDB
+## SavedVariablesPerCharacter: PetMentorCharDB
+## OptionalDeps: TomTom
+## IconTexture: 132270
+## AddonCompartmentFunc: PetMentor_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: PetMentor_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: PetMentor_OnAddonCompartmentLeave
+## X-License: GPL-3.0
+
+Locale.lua
+Core.lua
+Data\Sources.lua
+Data\Abilities.lua
+Data\LearnSpells.lua
+Data\PetFood.lua
+Data\Families.lua
+Data\Zones.lua
+Data\Beasts.lua
+Data\Spots.lua
+Knowledge.lua
+Search.lua
+Collector.lua
+Pet.lua
+Map\WorldMapPin.lua
+Map\Map.xml
+Map\WorldMap.lua
+Map\Minimap.lua
+Map\TomTom.lua
+UI\Templates.xml
+UI\Widgets.lua
+UI\MiniZoneMap.lua
+UI\BeastDetail.lua
+UI\BeastRow.lua
+UI\ZoneTab.lua
+UI\AbilityTab.lua
+UI\LearnedTab.lua
+UI\PetTab.lua
+UI\OptionsTab.lua
+UI\Legend.lua
+UI\Tooltip.lua
+UI\MinimapButton.lua
+UI\MainFrame.lua
+UI\ZoneAlert.lua
+Debug.lua
+Commands.lua
+Bindings.lua

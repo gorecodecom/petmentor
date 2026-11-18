@@ -1,0 +1,9 @@
+<Bindings xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+  <!-- Loaded automatically by the client (not listed in the TOC); the category and binding names come from Bindings.lua. -->
+  <Binding name="PETMENTOR_TOGGLE" category="BINDING_HEADER_PETMENTOR">
+    PetMentor_ToggleWindow(keystate)
+  </Binding>
+  <Binding name="PETMENTOR_PET" category="BINDING_HEADER_PETMENTOR">
+    PetMentor_OpenPetTab(keystate)
+  </Binding>
+</Bindings>

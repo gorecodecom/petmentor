@@ -1,0 +1,6 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+  <!-- Empty row frame for the scroll box lists (a named template is needed by the scroll box element factory). -->
+  <Button name="PetMentorRowTemplate" virtual="true">
+    <Size x="100" y="24"/>
+  </Button>
+</Ui>
