@@ -51,7 +51,7 @@ Which pet ability ranks can your hunter still learn in this zone, from which bea
 > - **Zone tab:** every beast in a zone that teaches a rank you lack, with a small map, 3D model, rare/elite tag and
 >   map pins. Opens on your current zone.
 > - **Ability search:** search abilities or beasts; see every beast that teaches a rank, by zone.
-> - **Pet tab:** a clean Beast Training list with only what your pet can still learn, teach by click, XP,
+> - **Pet tab:** a clean Beast Training list with only what your pet can still learn, marks what to train, XP,
 >   happiness, loyalty, training points, diet and a feed button, plus recommended next targets.
 > - **Tooltip hint:** hover a tameable beast to see which ranks it teaches and whether you need them.
 > - **Zone alert:** a chat line when you enter a zone with something new for your current pet.

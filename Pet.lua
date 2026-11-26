@@ -486,20 +486,92 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- Teaching
 
-local function rescanSoon()
-  PM.After(0.6, function()
-    K.Scan("beastwindow")
-    K.Scan("petbook")
-    P.RequestRefresh()
+-- The game blocks BuyTrainerService from addons in the Beast Training window, and selecting a row through Blizzard's
+-- trainer code would taint its Train button. PetMentor therefore never touches that window: it only reads which list
+-- button shows the service and lays its own click-through marker over it; the player clicks the row and Train.
+local marker, marked
+local MARK_INTERVAL = 0.2
+
+-- The visible list button of the open trainer window that shows service `index`, or nil (scrolled away or unknown).
+local function serviceButton(index)
+  local frame = _G.ClassTrainerFrame
+  local box = type(frame) == "table" and frame.ScrollBox
+  if type(box) ~= "table" or type(box.FindFrameByPredicate) ~= "function" then return nil end
+  local ok, button = pcall(box.FindFrameByPredicate, box, function(button, data)
+    if data == nil and type(button) == "table" and button.GetElementData then data = button:GetElementData() end
+    return type(data) == "table" and data.skillIndex == index
   end)
+  if not ok or type(button) ~= "table" or not button.IsVisible then return nil end
+  local okShown, shown = pcall(button.IsVisible, button)
+  if not okShown or PM.IsSecret(shown) or not shown then return nil end
+  return button
 end
 
--- Teaches rank `rank` of ability `key` through the open Beast Training window. The service row is looked up by name
--- and rank at click time. Returns true, or false and a localized reason.
-function P.Teach(key, rank)
+local function placeMarker()
+  if not marked or not P.windowOpen then
+    marked = nil
+    marker:Hide()
+    return
+  end
+  local button = serviceButton(marked.index)
+  marker:ClearAllPoints()
+  if button then
+    marker:SetPoint("TOPLEFT", button, "TOPLEFT", -2, 2)
+    marker:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 2, -2)
+    marker.glow:Show()
+  else
+    marker.glow:Hide()
+  end
+end
+
+local function ensureMarker()
+  if marker then return marker end
+  marker = CreateFrame("Frame", nil, UIParent)
+  marker:SetFrameStrata("DIALOG")
+  marker:EnableMouse(false)
+  marker.glow = marker:CreateTexture(nil, "OVERLAY")
+  marker.glow:SetAllPoints()
+  marker.glow:SetTexture("Interface\\Buttons\\UI-Listbox-Highlight2")
+  marker.glow:SetBlendMode("ADD")
+  marker.glow:SetVertexColor(1, 0.82, 0, 0.8)
+  local elapsed = 0
+  marker:SetScript("OnUpdate", function(_, dt)
+    elapsed = elapsed + (dt or 0)
+    if elapsed < MARK_INTERVAL then return end
+    elapsed = 0
+    PM.SafeCall(placeMarker)
+  end)
+  marker:Hide()
+  return marker
+end
+
+-- The service index currently marked, or nil.
+function P.MarkedIndex()
+  return marked and marked.index or nil
+end
+
+function P.ClearMark()
+  marked = nil
+  if marker then marker:Hide() end
+end
+
+-- Re-resolves the marked rank after the window's list changed; clears the mark once the rank is gone (taught).
+function P.RefreshMark()
+  if not marked then return end
+  local index = P.windowOpen and K.FindService(marked.key, marked.rank)
+  if not index then
+    P.ClearMark()
+    return
+  end
+  marked.index = index
+end
+
+-- Marks rank `rank` of ability `key` in the open Beast Training window for the player to select and train there.
+-- The service row is looked up by name and rank at click time. Returns true and a localized hint, or false and a
+-- localized reason.
+function P.Select(key, rank)
   if PM.InCombat() then return false, L.pet_teach_combat end
   if not P.IsWindowOpen() then return false, L.pet_teach_closed end
-  if not BuyTrainerService then return false, L.pet_teach_missing end
   local index, row = K.FindService(key, rank)
   if not index then return false, L.pet_teach_missing end
   local info = P.Info()
@@ -509,13 +581,12 @@ function P.Teach(key, rank)
   if info.tpFree and row.cost and info.tpFree < row.cost then
     return false, string.format(L.pet_state_tp, row.cost, info.tpFree)
   end
-  local ok, err = pcall(BuyTrainerService, index)
-  if not ok then
-    PM.ReportError(err, "buy-trainer-service")
-    return false, L.pet_teach_missing
-  end
-  rescanSoon()
-  return true, string.format(L.pet_taught_sent, PM.AbilityName(key), rank)
+  marked = { key = key, rank = rank, index = index }
+  ensureMarker():Show()
+  placeMarker()
+  local train = type(TRAIN) == "string" and TRAIN or L.pet_train_fallback
+  local fmt = serviceButton(index) and L.pet_select_marked or L.pet_select_scroll
+  return true, string.format(fmt, PM.AbilityName(key), rank, train)
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -541,6 +612,7 @@ local polling = false
 
 function P.CloseWindow(reason)
   P.windowOpen = false
+  P.ClearMark()
   P.lastClosed, P.lastClosedReason = time(), reason
   PM.Fire("UI_CHANGED")
   P.RequestRefresh()
@@ -586,6 +658,7 @@ for _, event in ipairs({ "UNIT_PET", "PET_BAR_UPDATE", "UNIT_PET_EXPERIENCE", "P
   "BAG_UPDATE_DELAYED" }) do
   PM.RegisterEvent(event, function()
     P.RequestRefresh()
+    if event == "TRAINER_UPDATE" then PM.SafeCall(P.RefreshMark) end
     if event == "UNIT_PET" or event == "PET_BAR_UPDATE" or event == "SPELLS_CHANGED" then P.RememberSoon() end
   end)
 end

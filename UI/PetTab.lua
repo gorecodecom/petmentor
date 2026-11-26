@@ -390,9 +390,8 @@ local function buildRow(row)
   row.teach = UI.Button(row, L.pet_teach_button, 110, 22, function()
     local data = row.pmData
     if not (data and data.row) then return end
-    local ok, msg = P.Teach(data.row.key, data.row.rank)
+    local _, msg = P.Select(data.row.key, data.row.rank)
     PM.Print(msg)
-    if ok then PM.SafeCall(UI.Refresh) end
   end)
   row.teach:SetPoint("RIGHT", -12, 0)
   row.find = UI.Button(row, L.learn_find, 110, 22, function()

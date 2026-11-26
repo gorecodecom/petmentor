@@ -288,9 +288,10 @@ Voraussetzung: Jäger mit Pet, das nicht auf der höchsten Stufe ist.
       nach einem Kampf, im Kampf wird er nicht verändert (kein "action blocked"-Fehler).
 - [ ] Öffnet sich die Wildtierausbildung (Option "Pet-Reiter beim Öffnen der Wildtierausbildung zeigen" an), erscheint PetMentor
       rechts der Bildschirmmitte auf dem Pet-Tab und der Status zeigt "Wildtierausbildung ist geöffnet ...".
-- [ ] Bei geöffnetem Fenster haben beibringbare Zeilen einen Knopf "Beibringen": Klick bringt dem Pet den Rang bei (Pet-Zauberbuch
-      zeigt ihn danach, Ausbildungspunkte sinken). **Offen/ungeprüft:** funktioniert `BuyTrainerService` hier? Wenn nicht, bitte
-      Meldung/Chat-Text und `/petmentor debug trainer` mitschicken.
+- [ ] Bei geöffnetem Fenster haben beibringbare Zeilen einen Knopf "Zeigen": Klick legt eine goldene Markierung über die passende
+      Zeile im Blizzard-Fenster (ist sie weggescrollt, sagt der Chat "dorthin scrollen"; scrollst Du hin, erscheint die Markierung).
+      Zeile anklicken, dann "Ausbilden": das Pet lernt den Rang **ohne** "Aktion blockiert"-Meldung, die Markierung verschwindet.
+      Das Spiel lässt Addons im Fenster der Wildtierausbildung nicht selbst ausbilden (`BuyTrainerService` wird geblockt).
 - [ ] Ist im Blizzard-Fenster der Typfilter "verfügbar" aus, erscheint der gelbe Hinweis; PetMentor ändert den Filter nicht.
 - [ ] Nach dem Schließen des Fensters bleiben die Kosten (aus dem Cache) sichtbar; unbekannte zeigen "?".
 - [ ] Option aus: das Öffnen der Wildtierausbildung öffnet PetMentor nicht.
@@ -331,7 +332,7 @@ Voraussetzung: Jäger mit Pet, das nicht auf der höchsten Stufe ist.
       (kein "Classic-Regeln"-Hinweis, kein "Rohwert"); ohne Rohwert kein Balken.
 - [ ] Liste mit einklappbaren Abschnitten "[-] Beibringen (N)", "[-] Noch zu lernen (N)", "[-] Futter (N)", optional "Kennt das Pet bereits"
       (Häkchen "Bekannte zeigen"); Einklappen bleibt nach `/reload` erhalten.
-- [ ] "Beibringen": eine Liste; jede Zeile zeigt ihren Zustand direkt: grün "Kann beigebracht werden" (+ Knopf "Beibringen" bei geöffnetem
+- [ ] "Beibringen": eine Liste; jede Zeile zeigt ihren Zustand direkt: grün "Kann beigebracht werden" (+ Knopf "Zeigen" bei geöffnetem
       Fenster) oder gelb/rot der Grund ("Zu wenig Ausbildungspunkte (3 nötig, 1 frei)", "Pet-Stufe 12 nötig", "Nicht im Fenster gelistet").
 - [ ] "Noch zu lernen": Fähigkeiten/Ränge, die die Familie Deines Pets lernen kann, Du aber noch nicht; je Fähigkeit der nächste Rang,
       weitere Ränge hinter "[+] N weitere Ränge"; Zeile mit Pet-Stufe, "lernbar von N Wildtieren", bester Quelle (niedrigste Stufe, Zone,

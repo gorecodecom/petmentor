@@ -552,32 +552,54 @@ local function petSuite(PM)
   trainerType = 3
   P.windowOpen = true
 
-  -- teaching: the row index is resolved by name and rank at click time
+  -- teaching: the game blocks BuyTrainerService there, so Select only marks the row; the index is resolved at click time
+  local listButtons = {}
+  ClassTrainerFrame = { ScrollBox = { FindFrameByPredicate = function(_, pred)
+    for _, b in ipairs(listButtons) do if pred(b, b.data) then return b end end
+  end } }
+  local function selectMsg(fmt) return string.format(fmt, PM.AbilityName("Claw"), 2, PM.L.pet_train_fallback) end
+  local function listButton(index) return { data = { skillIndex = index }, IsVisible = function() return true end } end
   local order = rows
   rows = { order[4], order[3], order[2], order[1] } -- the client re-sorted the window
   bought = {}
-  local ok = P.Teach("Claw", 2)
-  check(ok and #bought == 1 and bought[1] == 1, "Teach resolves the current index of Claw rank 2 (" .. tostring(bought[1]) .. ")")
+  local ok, msg = P.Select("Claw", 2)
+  check(ok and P.MarkedIndex() == 1 and msg == selectMsg(PM.L.pet_select_scroll), "Select resolves the current index of Claw rank 2 (" .. tostring(P.MarkedIndex()) .. ")")
+  listButtons = { listButton(1) }
+  ok, msg = P.Select("Claw", 2)
+  check(ok and msg == selectMsg(PM.L.pet_select_marked), "Select reports the marked row when its list button is visible")
   rows = { order[1], order[2], order[3] } -- Claw 2 is filtered out of the window
-  bought = {}
-  local ok2, msg2 = P.Teach("Claw", 2)
-  check(not ok2 and #bought == 0 and msg2 == PM.L.pet_teach_missing, "Teach refuses a rank the window does not list")
+  P.ClearMark()
+  local ok2, msg2 = P.Select("Claw", 2)
+  check(not ok2 and P.MarkedIndex() == nil and msg2 == PM.L.pet_teach_missing, "Select refuses a rank the window does not list")
   rows = order
   petLevel = 5
-  local ok3 = P.Teach("Claw", 2)
-  check(not ok3 and #bought == 0, "Teach refuses when the pet level is too low")
+  local ok3 = P.Select("Claw", 2)
+  check(not ok3 and P.MarkedIndex() == nil, "Select refuses when the pet level is too low")
   petLevel = 10
   tpSpent = 19
-  check(not P.Teach("Claw", 2) and #bought == 0, "Teach refuses when training points are missing")
+  check(not P.Select("Claw", 2) and P.MarkedIndex() == nil, "Select refuses when training points are missing")
   tpSpent = 10
   InCombatLockdown = function() return true end
-  local ok4, msg4 = P.Teach("Claw", 2)
-  check(not ok4 and msg4 == PM.L.pet_teach_combat and #bought == 0, "Teach is refused in combat")
+  local ok4, msg4 = P.Select("Claw", 2)
+  check(not ok4 and msg4 == PM.L.pet_teach_combat and P.MarkedIndex() == nil, "Select is refused in combat")
   InCombatLockdown = function() return false end
   P.windowOpen = false
-  check(not P.Teach("Claw", 2) and #bought == 0, "Teach refuses with the window closed")
+  check(not P.Select("Claw", 2) and P.MarkedIndex() == nil, "Select refuses with the window closed")
   P.windowOpen = true
-  check(P.Teach("Claw", 2) and bought[1] == 4, "Teach sends the matching row index")
+  check(P.Select("Claw", 2) and P.MarkedIndex() == 4, "Select marks the matching row index")
+  rows = { order[4], order[1], order[2], order[3] }
+  P.RefreshMark()
+  check(P.MarkedIndex() == 1, "RefreshMark follows the rank to its new index")
+  rows = { order[1], order[2], order[3] } -- taught: the rank left the window
+  P.RefreshMark()
+  check(P.MarkedIndex() == nil, "RefreshMark clears the mark once the rank is gone")
+  rows = order
+  P.Select("Claw", 2)
+  P.CloseWindow("test")
+  check(P.MarkedIndex() == nil, "closing the window clears the mark")
+  P.windowOpen = true
+  check(#bought == 0, "BuyTrainerService is never called")
+  ClassTrainerFrame = nil
   hideAvailable = true
   check(K.TrainerHidesAvailable() == true and P.TeachList({}).filterHidden == true, "hidden 'available' filter detected")
   hideAvailable = false

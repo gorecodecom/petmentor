@@ -110,7 +110,7 @@ filters that out:
   * **Teach (N)**: ONE list of every rank the hunter knows (all sources, manual marks and the Beast Training window), that the
     pet's family can learn (wild abilities by family, pet trainer abilities for all) and that the pet does not already know
     (pet spellbook). The next rank per ability is prominent, later ranks dimmed. Each row has the icon, name and rank, training
-    point cost, required pet level and its state inline: green "Can be taught" (plus the Teach button while the window is open),
+    point cost, required pet level and its state inline: green "Can be taught" (plus the Show button while the window is open),
     or the reason in yellow/red: "Pet level 8 required", "Not enough training points (3 needed, 1 free)", "Not listed in the
     window". Costs come from the open window or from the account-wide cache `PetMentorDB.trainCost[abilityKey][rank] = { tp,
     level, petSpellId }` filled whenever the window is open ("?" until seen; pet trainer abilities fall back to the data).
@@ -122,10 +122,13 @@ filters that out:
   * **Food (N)** (see below) and, with "Show known", **The pet already knows (N)**. Abilities of other families are hidden unless
     "Also show other families" is on.
 * **Teaching**: while the Beast Training window is open (`TRAINER_SHOW` with type 3 until `TRAINER_CLOSED`), each teachable row
-  has a "Teach" button that calls `BuyTrainerService(index)`. The index is looked up by ability name and rank at click time,
-  never cached; the button is hidden in combat, when the level is too low, when training points are missing or when the
-  window does not list the rank. If the window's type filter hides "available" rows, the tab says so; PetMentor never
-  changes Blizzard's filters. After a click it rescans the window and the pet book.
+  has a "Show" button. WoW Forever blocks `BuyTrainerService` from addons in that window, and selecting a row through
+  Blizzard's trainer code would taint its Train button, so PetMentor never changes the window: it finds the visible list
+  button of the service (`ClassTrainerFrame.ScrollBox`, element `skillIndex`) and lays its own click-through marker over it;
+  the player clicks the row and "Train". The index is looked up by ability name and rank at click time and again on
+  `TRAINER_UPDATE`; the mark clears once the rank leaves the list or the window closes. The button is hidden in combat, when
+  the level is too low, when training points are missing or when the window does not list the rank. If the window's type
+  filter hides "available" rows, the tab says so; PetMentor never changes Blizzard's filters.
 * **Window closed**: the button "Open Beast Training" is a `SecureActionButtonTemplate` button with `type = "spell"` and
   `spell = <Beast Training>`. It is the only secure template in PetMentor. It is a child of `UIParent`, never anchored to or
   by PetMentor frames (a protected frame would make the window protected), and positioned with absolute coordinates over the
