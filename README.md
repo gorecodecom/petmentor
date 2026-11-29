@@ -51,8 +51,7 @@ All commands start with `/petmentor`. Unknown arguments print the help, they nev
 
 A Blizzard-style window (portrait frame, tabs at the bottom, 940x580, movable, closes with ESC). It opens in the screen
 centre until it is dragged; the dragged position (`PetMentorDB.ui.pos`) is restored on every fresh open. The "+" button left
-of the legend button centres it again and forgets the saved position. Opened by the Beast Training window it sits right of
-the centre for that time only.
+of the legend button centres it again and forgets the saved position. The Beast Training window opens it at the same place.
 Lists use the modern scroll box; every template and API is feature-detected, so a missing one falls back to plainer
 widgets instead of breaking the addon.
 

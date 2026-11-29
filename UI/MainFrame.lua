@@ -215,18 +215,12 @@ local function build()
 end
 
 -- Opens the window (creating it on first use). tab: "zone" | "ability" | "pet" | "known" | "options"; zoneKey optional.
--- A newly opened window goes to the saved position, or the screen centre when none is saved; opts.right places it to the
--- right of the centre instead (not saved), used next to the Beast Training window.
-function UI.Open(tab, zoneKey, opts)
+-- A newly opened window goes to the saved position, or the screen centre when none is saved.
+function UI.Open(tab, zoneKey)
   if not frame then build() end
   if not frame:IsShown() then
     PM.Fire("UI_FRESH_OPEN")
-    if opts and opts.right then
-      frame:ClearAllPoints()
-      frame:SetPoint("LEFT", UIParent, "CENTER", 10, 0)
-    else
-      restorePosition()
-    end
+    restorePosition()
   end
   frame:Show()
   selectTab(tab or state.tab)

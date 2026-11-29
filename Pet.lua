@@ -640,7 +640,7 @@ local function onTrainerShow()
     P.windowOpen = true
     P.lastShow = time()
     P.StartPoll()
-    if PM.Setting("petTabOnTrainer") and PM.IsHunter() and PM.UI then PM.UI.Open("pet", nil, { right = true }) end
+    if PM.Setting("petTabOnTrainer") and PM.IsHunter() and PM.UI then PM.UI.Open("pet") end
     PM.Fire("UI_CHANGED")
     P.RequestRefresh()
   end
