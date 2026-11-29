@@ -23,6 +23,15 @@ local function savePosition()
   if ok and point then PM.DB().ui.pos = { point = point, relPoint = relPoint, x = x, y = y } end
 end
 
+-- Centres the window and forgets the saved position, so it opens centred again.
+function UI.CenterWindow()
+  PM.DB().ui.pos = nil
+  if not frame then return end
+  frame:ClearAllPoints()
+  frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+  PM.Fire("UI_CHANGED")
+end
+
 local function restorePosition()
   local pos = PM.DB().ui.pos
   frame:ClearAllPoints()
@@ -91,6 +100,8 @@ local function createFrame()
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
+    -- PetMentorDB.ui.pos is the only saved position, not the client's layout cache
+    pcall(self.SetUserPlaced, self, false)
     savePosition()
     PM.Fire("UI_CHANGED")
   end)
@@ -167,11 +178,18 @@ local function buildLegendButton()
   pcall(b.text.SetFontObject, b.text, "GameFontNormal")
   UI.Tooltip(b, function(tip) UI.FillLegend(tip, state.tab) end, "ANCHOR_LEFT")
   frame.legendButton = b
+
+  local center = UI.TextButton(frame, 22, "+", "PetMentorCenterButton")
+  center:SetPoint("RIGHT", b, "LEFT", -4, 0)
+  center:SetFrameLevel((frame:GetFrameLevel() or 1) + 20)
+  pcall(center.text.SetFontObject, center.text, "GameFontNormal")
+  center:SetScript("OnClick", function() PM.SafeCall(UI.CenterWindow) end)
+  UI.Tooltip(center, function(tip) tip:AddLine(L.center_window, 1, 1, 1) end, "ANCHOR_LEFT")
+  frame.centerButton = center
 end
 
 local function build()
   frame = createFrame()
-  restorePosition()
   buildLegendButton()
   panels, tabButtons = {}, {}
   buildTabs()
@@ -197,14 +215,18 @@ local function build()
 end
 
 -- Opens the window (creating it on first use). tab: "zone" | "ability" | "pet" | "known" | "options"; zoneKey optional.
--- opts.right places a newly opened window to the right of the screen centre (not saved), used next to the
--- Beast Training window.
+-- A newly opened window goes to the saved position, or the screen centre when none is saved; opts.right places it to the
+-- right of the centre instead (not saved), used next to the Beast Training window.
 function UI.Open(tab, zoneKey, opts)
   if not frame then build() end
-  if not frame:IsShown() then PM.Fire("UI_FRESH_OPEN") end
-  if opts and opts.right and not frame:IsShown() then
-    frame:ClearAllPoints()
-    frame:SetPoint("LEFT", UIParent, "CENTER", 10, 0)
+  if not frame:IsShown() then
+    PM.Fire("UI_FRESH_OPEN")
+    if opts and opts.right then
+      frame:ClearAllPoints()
+      frame:SetPoint("LEFT", UIParent, "CENTER", 10, 0)
+    else
+      restorePosition()
+    end
   end
   frame:Show()
   selectTab(tab or state.tab)

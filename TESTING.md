@@ -189,7 +189,9 @@ den Inhalt durch `PetMentorDB = "kaputt"` ersetzen.)
 
 ## 16. Allgemein
 
-- [ ] Fenster lässt sich verschieben, Position bleibt nach `/reload`.
+- [ ] Fenster lässt sich verschieben, Position bleibt nach `/reload` und nach Schließen/Öffnen (auch nach der Wildtierausbildung,
+      die es kurz rechts der Mitte öffnet). Knopf "+" links neben "L": Fenster springt in die Mitte und öffnet danach wieder dort.
+      Ohne gespeicherte Position öffnet es in der Bildschirmmitte.
 - [ ] ESC schließt das Fenster.
 - [ ] Der Tab "Optionen" zeigt Version, Datenstand 1.60.1.70938 und alle Häkchen funktionieren (bleiben nach `/reload`).
 - [ ] Im Kampf wird nichts Schweres ausgelöst (keine Fehler beim Kampfbeginn mit offenem Fenster).

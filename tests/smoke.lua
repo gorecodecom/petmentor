@@ -876,6 +876,26 @@ local function secureSuite(locale)
   check(button.shown == true, "button shown again on the pet tab")
   local main
   for _, f in ipairs(all) do if rawget(f, "frameName") == "PetMentorFrame" then main = f end end
+  -- position: a fresh open goes to the saved position, the centre button forgets it
+  PM.UI.Hide()
+  PM.DB().ui.pos = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 120, y = -80 }
+  main.pointLog = {}
+  PM.UI.Open("zone")
+  local last = main.pointLog[#main.pointLog]
+  check(last and last[1] == "TOPLEFT" and last[4] == 120 and last[5] == -80, "fresh open restores the saved position")
+  PM.UI.CenterWindow()
+  last = main.pointLog[#main.pointLog]
+  check(PM.DB().ui.pos == nil and last[1] == "CENTER" and last[4] == 0, "centre button centres and forgets the position")
+  PM.UI.Hide()
+  PM.UI.Open("zone")
+  last = main.pointLog[#main.pointLog]
+  check(last[1] == "CENTER", "without a saved position the window opens centred")
+  PM.UI.Hide()
+  PM.UI.Open("pet", nil, { right = true })
+  last = main.pointLog[#main.pointLog]
+  check(last[1] == "LEFT" and PM.DB().ui.pos == nil, "opened next to Beast Training: right of centre, not saved")
+  PM.UI.Hide()
+  PM.UI.Open("pet")
   PM.UI.Toggle()
   main.scripts.OnHide(main) -- the stub does not fire OnHide itself
   check(button.shown == false, "button hidden when the main frame hides")
