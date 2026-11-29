@@ -123,7 +123,6 @@ function UI.CreateBeastDetail(parent, width, height)
       if not t then return end
       tip:AddLine(string.format("%s %s", t.name, string.format(L.rank_n, t.rank)), 1, 1, 1)
       tip:AddLine(string.format(L.pet_level_n, t.petLevel), 0.8, 0.8, 0.8)
-      if t.fromLevel then tip:AddLine(string.format(L.teach_from_level, t.fromLevel), 1, 0.82, 0) end
       local c = UI.StatusColor(t.status)
       tip:AddLine(UI.StatusLabel(t.status), c[1], c[2], c[3])
       tip:AddLine(L.link_hint, 0.6, 0.8, 1)
@@ -265,9 +264,8 @@ function UI.CreateBeastDetail(parent, width, height)
           r.icon:SetIcon(PM.AbilityIcon(t.key))
           r.icon:SetTint(c, t.status == "known")
           r.line1:SetText(string.format("%s %s", t.name, string.format(L.rank_n, t.rank)))
-          local from = t.fromLevel and ("  |cffffd100" .. string.format(L.teach_from_short, t.fromLevel) .. "|r") or ""
-          r.line2:SetText(string.format("%s%s|r  |cffaaaaaa%s|r%s", UI.Hex(c), UI.StatusLabel(t.status),
-            string.format(L.pet_level_n, t.petLevel), from))
+          r.line2:SetText(string.format("%s%s|r  |cffaaaaaa%s|r", UI.Hex(c), UI.StatusLabel(t.status),
+            string.format(L.pet_level_n, t.petLevel)))
           r:Show()
         else
           r:Hide()

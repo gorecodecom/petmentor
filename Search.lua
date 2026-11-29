@@ -237,19 +237,7 @@ end
 -- Rank of a status for picking the most interesting one of several.
 local STATUS_PRIORITY = { new = 4, maybe_new = 3, unknown_state = 2, known = 1 }
 
--- A beast only has, and so only teaches, an ability rank once it reaches the rank's pet level. Returns that level (nil
--- when unknown) and true when no specimen of the beast reaches it.
-local function teachLevel(beast, key, rank)
-  local ab = PM.Data.Abilities[key]
-  local info = ab and ab.ranks[rank]
-  local need = info and info.level
-  if not need then return nil, false end
-  local top = beast.maxLevel or beast.minLevel
-  return need, top ~= nil and top < need
-end
-
--- unitLevel: level of the specimen at hand (tooltip); ranks above it are marked tooLow and count as nothing new.
-local function makeRow(beast, zoneFilter, level, relevant, unitLevel)
+local function makeRow(beast, zoneFilter, level, relevant)
   local row = {
     beast = beast, id = beast.id, name = PM.BeastName(beast), family = beast.family,
     familyName = PM.FamilyName(beast.family), minLevel = beast.minLevel, maxLevel = beast.maxLevel,
@@ -266,16 +254,12 @@ local function makeRow(beast, zoneFilter, level, relevant, unitLevel)
     for key, rank in pairs(beast.teaches) do
       local ab = PM.Data.Abilities[key]
       local rankInfo = ab and ab.ranks[rank]
-      local need, never = teachLevel(beast, key, rank)
-      if rankInfo and not never and (not relevant or relevant(key, rank)) then
+      if rankInfo and (not relevant or relevant(key, rank)) then
         local status = PM.Knowledge.Status(key, rank)
-        local t = { key = key, name = PM.AbilityName(key), rank = rank, petLevel = rankInfo.level, status = status }
-        if need and beast.minLevel and beast.minLevel < need then t.fromLevel = need end
-        if need and unitLevel and unitLevel < need then t.tooLow = true end
-        teaches[#teaches + 1] = t
-        if t.tooLow then
-          row.hasTooLow = true
-        elseif status == "new" then
+        teaches[#teaches + 1] = {
+          key = key, name = PM.AbilityName(key), rank = rank, petLevel = rankInfo.level, status = status,
+        }
+        if status == "new" then
           row.hasNew = true
         elseif status == "maybe_new" then
           row.hasMaybe = true
@@ -293,9 +277,7 @@ local function makeRow(beast, zoneFilter, level, relevant, unitLevel)
       row.teaches = teaches
       row.allKnown = not row.hasNew and not row.hasMaybe and not row.hasUnknown
       for _, t in ipairs(teaches) do
-        if not t.tooLow and (not row.best or (STATUS_PRIORITY[t.status] or 0) > (STATUS_PRIORITY[row.best] or 0)) then
-          row.best = t.status
-        end
+        if not row.best or (STATUS_PRIORITY[t.status] or 0) > (STATUS_PRIORITY[row.best] or 0) then row.best = t.status end
       end
     end
   end
@@ -514,9 +496,8 @@ function S.FindBeasts(query, limit)
 end
 
 -- A beast shaped like a zone-query row (all zones), with zoneNames for the sub line.
--- unitLevel (optional): level of the specimen at hand, see makeRow.
-function S.BeastRow(beast, unitLevel)
-  local row = makeRow(beast, nil, playerLevel(), nil, unitLevel)
+function S.BeastRow(beast)
+  local row = makeRow(beast, nil, playerLevel())
   row.zoneNames = {}
   for _, z in ipairs(beast.zones or {}) do row.zoneNames[#row.zoneNames + 1] = PM.ZoneName(z) end
   return row
@@ -624,16 +605,13 @@ local function buildTeacherIndex()
   teacherIndex = {}
   for _, beast in ipairs(PM.Data.Beasts or {}) do
     for key, rank in pairs(beast.teaches or {}) do
-      local _, never = teachLevel(beast, key, rank)
-      if not never then
-        local byKey = teacherIndex[key]
-        if not byKey then
-          byKey = {}
-          teacherIndex[key] = byKey
-        end
-        byKey[rank] = byKey[rank] or {}
-        table.insert(byKey[rank], beast)
+      local byKey = teacherIndex[key]
+      if not byKey then
+        byKey = {}
+        teacherIndex[key] = byKey
       end
+      byKey[rank] = byKey[rank] or {}
+      table.insert(byKey[rank], beast)
     end
   end
 end
@@ -820,7 +798,7 @@ function S.AbilityQuery(key, rank)
   local level = playerLevel()
   for _, beast in ipairs(PM.Data.Beasts or {}) do
     local r = beast.teaches and beast.teaches[key]
-    if r and (not rank or rank == r) and not select(2, teachLevel(beast, key, r)) then
+    if r and (not rank or rank == r) then
       local row = makeRow(beast, nil, level)
       row.focusKey, row.focusRank = key, r
       row.zoneNames = {}

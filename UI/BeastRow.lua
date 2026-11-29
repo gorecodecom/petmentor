@@ -53,7 +53,6 @@ function BR.Build(row, opts)
       if not t then return end
       tip:AddLine(t.name .. " " .. string.format(L.rank_n, t.rank), 1, 1, 1)
       tip:AddLine(string.format(L.pet_level_n, t.petLevel), 0.8, 0.8, 0.8)
-      if t.fromLevel then tip:AddLine(string.format(L.teach_from_level, t.fromLevel), 1, 0.82, 0) end
       local c = UI.StatusColor(t.status)
       tip:AddLine(UI.StatusLabel(t.status), c[1], c[2], c[3])
       tip:AddLine(L.link_hint, 0.6, 0.8, 1)

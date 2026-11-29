@@ -360,9 +360,6 @@ Voraussetzung: Jäger mit Pet, das nicht auf der höchsten Stufe ist.
       erscheint im Tooltip eine Zeile "PetMentor: Beißen 2 (Pet-Stufe 8) – Neu" in der Statusfarbe (neu grün, wahrscheinlich neu hellgrün, bekannt grau, unbekannt gelb).
 - [ ] Kennt Dein Pet den Rang schon oder kann seine Familie ihn nicht lernen: blaugraue Zeile "nicht für Dein Pet". Ohne Pet gilt das zuletzt bekannte Pet.
 - [ ] Wildtier ohne Lehrdaten, Spieler, NPCs und Wildtiere außerhalb der Datenbank: keine PetMentor-Zeile. Option aus: keine Zeile. Nicht-Jäger: keine Zeile.
-- [ ] Präriewolfalpha der Stufe 9 (Mulgore): Zeile "Wutgeheul 1 (Pet-Stufe 10) – erst ab Wildtier-Stufe 10" in Grau; bei Stufe 10
-      steht dort der normale Status. In der Detailansicht und im Symbol-Tooltip des Alphas steht bei Wutgeheul "ab Stufe 10".
-      Savannenpatriarch (Stufe 15-16) taucht im Fähigkeiten-Reiter nicht mehr als Lehrer von Ducken 4 auf.
 - [ ] Ein Tier mit vielen Fähigkeiten zeigt höchstens vier Zeilen, danach "...". Kein Lua-Fehler beim Überfahren von Einheiten, auch im Kampf.
 - [ ] Optionen > Tastenbelegung: eigene Kategorie "PetMentor" (keine Zeile "HEADER_PETMENTOR"), darin "PetMentor-Fenster öffnen oder schließen" und "PetMentor-Pet-Reiter öffnen oder schließen"
 - [ ] Fenster-Taste: öffnet den Zonen-Reiter, zweiter Druck schließt (egal welcher Reiter offen ist)

@@ -323,11 +323,6 @@ them) and Questie (not needed, the Field Guide data already carries the spawn sp
 
 ## Known limits
 
-* A beast only has, and so only teaches, an ability rank once it reaches the rank's pet level (Prairie Wolf Alpha, level
-  9-10, teaches Furious Howl 1 only at level 10). PetMentor applies this to the client teaching table: a beast whose
-  highest level is below the rank's level is not counted as a teacher of it (5 pairs in the data), a beast whose range
-  only partly reaches it shows "from level N" in its lists, and the unit tooltip shows "only from beast level N" in grey
-  for a specimen below it.
 * Teaching data exists for **362 of 686 beasts**. A beast without it is shown as "teaching data unknown", never as
   "teaches nothing".
 * "Schnellerer Angriff" (ranks I-VII, level 1) appears on mmonster.co but not in the client table export, so it is not
