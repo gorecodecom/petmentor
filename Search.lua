@@ -290,6 +290,8 @@ local function makeRow(beast, zoneFilter, level, relevant)
     row.tameLevel = beast.minLevel
   end
   local taught = S.Teaches(beast)
+  -- seen in game: the beast teaches no ability (as opposed to no teaching data)
+  if taught and next(taught) == nil then row.teachesNothing = true end
   if taught then
     local teaches = {}
     for key, rank in pairs(taught) do
@@ -453,7 +455,8 @@ function S.ZoneQuery(zoneKey, opts)
   local entry = zoneIndex[zoneKey]
   local result = {
     kind = "zone", zone = zoneKey, zoneName = PM.ZoneName(zoneKey), uiMapID = entry and entry.uiMapID,
-    dungeon = entry and entry.dungeon or false, rows = {}, total = 0, hidden = 0, noTeaching = 0, hasMaybe = false,
+    dungeon = entry and entry.dungeon or false, rows = {}, total = 0, hidden = 0, noTeaching = 0, teachesNothing = 0,
+    hasMaybe = false,
     stateKnown = PM.Knowledge.HasState(),
   }
   local beasts = {}
@@ -466,7 +469,11 @@ function S.ZoneQuery(zoneKey, opts)
       local row = makeRow(beast, zoneKey, level, relevant)
       if not row.filteredOut then
         result.total = result.total + 1
-        if not row.teaches then result.noTeaching = result.noTeaching + 1 end
+        if row.teachesNothing then
+          result.teachesNothing = result.teachesNothing + 1
+        elseif not row.teaches then
+          result.noTeaching = result.noTeaching + 1
+        end
         if row.hasMaybe then result.hasMaybe = true end
         if opts.showAll or row.hasNew or row.hasMaybe or row.hasUnknown then
           result.rows[#result.rows + 1] = row

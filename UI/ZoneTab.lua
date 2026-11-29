@@ -20,6 +20,7 @@ local ztab = {}
 
 local function entryKey(entry)
   if entry.kind == "beast" then return "b:" .. entry.row.id end
+  if entry.nothing then return "summary-nothing" end
   return entry.kind
 end
 
@@ -32,6 +33,12 @@ local function rowSpec(entry)
       icon = TRAINER_ICON, iconBorder = UI.COLOR.trainer,
       name = string.format(L.trainer_row, #entry.trainer), nameColor = UI.COLOR.trainer, sub = L.trainer_label,
       selected = selected, tip = function(tip) tip:AddLine(L.trainer_row_tip, 1, 1, 1, true) end,
+    }
+  end
+  if entry.nothing then
+    return {
+      icon = "Interface\\Icons\\INV_Misc_QuestionMark", name = string.format(L.teaches_nothing_row, entry.count),
+      nameColor = UI.COLOR.grey, sub = L.no_teaching_tip, selected = false,
     }
   end
   return {
@@ -197,6 +204,9 @@ local function refresh(retain)
   for _, row in ipairs(result.rows) do entries[#entries + 1] = { kind = "beast", row = row } end
   if not PM.Setting("showAll") and result.noTeaching > 0 then
     entries[#entries + 1] = { kind = "summary", count = result.noTeaching }
+  end
+  if not PM.Setting("showAll") and result.teachesNothing > 0 then
+    entries[#entries + 1] = { kind = "summary", count = result.teachesNothing, nothing = true }
   end
   if #result.trainer > 0 then entries[#entries + 1] = { kind = "trainer", trainer = result.trainer } end
   ztab.entries = entries

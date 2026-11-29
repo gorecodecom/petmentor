@@ -306,6 +306,16 @@ local function featureSuite(PM)
   PM.DB().observedTeach[2960] = { teaches = "garbage" }
   check(S.Teaches(alpha)["Furious Howl"] == 1, "garbage observation falls back to the table")
   PM.DB().observedTeach[2960] = nil
+  -- "teaches nothing" seen in game is not "no teaching data"
+  local rake = S.BeastById(5807)
+  local before = S.ZoneQuery("Mulgore", {})
+  check(not S.BeastRow(rake).teachesNothing, "no observation: The Rake has unknown teaching data")
+  S.ObserveTeaches(5807, {})
+  local after = S.ZoneQuery("Mulgore", {})
+  check(S.BeastRow(rake).teachesNothing and not S.BeastRow(rake).teaches, "observed empty: The Rake teaches nothing")
+  check(after.noTeaching == before.noTeaching - 1 and after.teachesNothing == before.teachesNothing + 1,
+    "zone counts move The Rake from unknown to teaches nothing")
+  PM.DB().observedTeach[5807] = nil
   S.Invalidate()
   setTip({})
   table.remove(PM.Data.Beasts)

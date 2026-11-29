@@ -194,6 +194,8 @@ line per ability with an icon ("Bite 2"). PetMentor reads it from the tooltip's 
 account-wide in `PetMentorDB.observedTeach[npcId] = { teaches = { [abilityKey] = rank }, at }` and from then on uses it instead
 of the client teaching table for that beast everywhere (`S.Teaches`): the table lists abilities some beasts do not have in
 Forever (Prairie Wolf Alpha: Furious Howl 1).
+A block without abilities marks the beast as "teaches no abilities (seen in game)" (`row.teachesNothing`), counted apart
+from beasts without teaching data in the Zone tab ("N beasts teach no abilities").
 
 ### Key bindings
 

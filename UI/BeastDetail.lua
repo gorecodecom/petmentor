@@ -273,7 +273,11 @@ function UI.CreateBeastDetail(parent, width, height)
       end
     else
       for _, r in ipairs(self.teachRows) do r:Hide() end
-      self.teachNote:SetText(UI.Hex(UI.COLOR.unknown_state) .. L.teaching_unknown .. "|r")
+      if row.teachesNothing then
+        self.teachNote:SetText(UI.Hex(UI.COLOR.grey) .. L.teaches_nothing .. "|r")
+      else
+        self.teachNote:SetText(UI.Hex(UI.COLOR.unknown_state) .. L.teaching_unknown .. "|r")
+      end
     end
 
     self:LoadModel(row)
