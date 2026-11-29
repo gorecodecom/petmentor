@@ -172,6 +172,7 @@ function PM.DB()
   tableField(db, "debug")
   tableField(db, "ui")
   tableField(db, "migrations")
+  tableField(db, "observedTeach")
   return db
 end
 

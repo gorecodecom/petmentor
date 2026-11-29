@@ -25,7 +25,7 @@ function T.Lines(guid)
   if not PM.Setting("tooltipHint") or not PM.IsHunter() then return lines end
   local npcId = npcIdFromGuid(guid)
   local beast = npcId and PM.Search.BeastById(npcId)
-  if not beast or not beast.teaches then return lines end
+  if not beast or not PM.Search.Teaches(beast) then return lines end
   local row = PM.Search.BeastRow(beast)
   if not row.teaches then return lines end
   local ref = PM.Pet.Reference()
@@ -45,7 +45,49 @@ function T.Lines(guid)
   return lines
 end
 
+-- Tooltip text without colour codes, textures and atlases, trimmed.
+local function plain(text)
+  text = text:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- Reads the game's own tameable block of a shown unit tooltip: a "<label>: <family>" line, then one line per ability with
+-- an icon ("|T..|t Bite 2 |T..|t"). Returns { [abilityKey] = rank } (empty when the block lists none), or nil when the
+-- tooltip has no such block for this family.
+function T.ReadNative(tooltip, familyName)
+  local name = tooltip.GetName and tooltip:GetName()
+  local count = tooltip.NumLines and tooltip:NumLines()
+  if type(name) ~= "string" or type(count) ~= "number" or type(familyName) ~= "string" then return nil end
+  local family, found, teaches = PM.Norm(familyName), false, {}
+  for i = 2, count do
+    local fs = _G[name .. "TextLeft" .. i]
+    local raw = fs and fs.GetText and fs:GetText()
+    if type(raw) == "string" and not PM.IsSecret(raw) then
+      local text = plain(raw)
+      if not found then
+        local value = text:match("^[^:]+:%s*(.-)$")
+        found = value ~= nil and PM.Norm(value) == family
+      elseif raw:find("|T", 1, true) or raw:find("|A", 1, true) then
+        local abilityName, rank = text:gsub("[^%w%)]+$", ""):match("^(.-)%s+(%d+)$")
+        local key = abilityName and PM.Knowledge.MatchKey(abilityName)
+        if key then teaches[key] = tonumber(rank) end
+      end
+    end
+  end
+  return found and teaches or nil
+end
+
+-- Remembers what the game's tooltip says this beast teaches (see PM.Search.ObserveTeaches).
+local function observe(tooltip, guid)
+  local npcId = npcIdFromGuid(guid)
+  local beast = npcId and PM.Search.BeastById(npcId)
+  if not beast then return end
+  local teaches = T.ReadNative(tooltip, PM.FamilyName(beast.family))
+  if teaches then PM.Search.ObserveTeaches(npcId, teaches) end
+end
+
 local function addLines(tooltip, guid)
+  observe(tooltip, guid)
   local lines = T.Lines(guid)
   if #lines == 0 then return end
   for _, line in ipairs(lines) do tooltip:AddLine(line[1], line[2], line[3], line[4]) end

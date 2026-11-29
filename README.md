@@ -189,6 +189,12 @@ already knows it). At most four lines, then "...". Beasts without teaching data 
 `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, ...)` when present, otherwise `GameTooltip:HookScript("OnTooltipSetUnit")`;
 the guid comes from the tooltip data or `UnitGUID` (Creature and Vehicle guids), and a secret or missing guid is skipped.
 
+WoW Forever adds its own tameable block to the visible tooltip (not to `C_TooltipInfo`): a "Tameable: <family>" line and one
+line per ability with an icon ("Bite 2"). PetMentor reads it from the tooltip's font strings (`T.ReadNative`), stores it
+account-wide in `PetMentorDB.observedTeach[npcId] = { teaches = { [abilityKey] = rank }, at }` and from then on uses it instead
+of the client teaching table for that beast everywhere (`S.Teaches`): the table lists abilities some beasts do not have in
+Forever (Prairie Wolf Alpha: Furious Howl 1).
+
 ### Key bindings
 
 `Bindings.xml` (loaded by the client, not listed in the TOC) adds its own "PetMentor" category to the Key Bindings

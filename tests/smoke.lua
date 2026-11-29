@@ -278,6 +278,36 @@ local function featureSuite(PM)
   S.Invalidate()
   local many = PM.Tooltip.Lines("Creature-0-1-1-1-999001-0000AAAA")
   check(#many == 5 and many[5][1] == "...", "tooltip: four lines at most, then an ellipsis (" .. #many .. ")")
+  -- the game's own tameable block overrides the client teaching table (Prairie Wolf Alpha has no Furious Howl in Forever)
+  local tipLines = {}
+  local fakeTip = { GetName = function() return "PMTestTip" end, NumLines = function() return #tipLines end }
+  local function setTip(list)
+    tipLines = list
+    for i = 1, 12 do _G["PMTestTipTextLeft" .. i] = list[i] and { GetText = function() return list[i] end } or nil end
+  end
+  local wolfName = PM.FamilyName("Wolf")
+  setTip({ "Präriewolfalpha", "Stufe 10", "Wildtier", "|cffffd100Zähmbar:|r " .. wolfName, "|cffffd100Angriffstempo:|r 1.4",
+    "|T132278:16|t |cff808080" .. PM.AbilityName("Bite") .. " 2|r |TInterface\\RaidFrame\\ReadyCheck-Ready:14|t" })
+  local native = PM.Tooltip.ReadNative(fakeTip, wolfName)
+  check(native and native.Bite == 2 and native["Furious Howl"] == nil, "native tooltip block parsed: Bite 2 only")
+  setTip({ "Präriewolfalpha", "Stufe 10", "Wildtier", "|cffffd100Zähmbar:|r " .. wolfName, "|cffffd100Angriffstempo:|r 1.4" })
+  local none = PM.Tooltip.ReadNative(fakeTip, wolfName)
+  check(none and next(none) == nil, "native block without abilities: teaches nothing")
+  setTip({ "Präriewolfalpha", "Stufe 10", "Wildtier", "|T1:16|t Beißen 2" })
+  check(PM.Tooltip.ReadNative(fakeTip, wolfName) == nil, "no tameable line: no observation")
+  local alpha = S.BeastById(2960)
+  check(S.Teaches(alpha)["Furious Howl"] == 1, "client table lists Furious Howl for the alpha")
+  check(S.ObserveTeaches(2960, { Bite = 2 }) == true and S.ObserveTeaches(2960, { Bite = 2 }) == false, "observation stored once")
+  check(S.Teaches(alpha)["Furious Howl"] == nil and S.Teaches(alpha).Bite == 2, "observation replaces the table")
+  local howlTeachers = false
+  for _, b in ipairs(S.TeachersOf("Furious Howl", 1)) do if b.id == 2960 then howlTeachers = true end end
+  check(not howlTeachers, "observed alpha no longer listed as Furious Howl teacher")
+  check(not S.ObserveTeaches(2960, { Bite = "x" }) and not S.ObserveTeaches("2960", {}), "invalid observations ignored")
+  PM.DB().observedTeach[2960] = { teaches = "garbage" }
+  check(S.Teaches(alpha)["Furious Howl"] == 1, "garbage observation falls back to the table")
+  PM.DB().observedTeach[2960] = nil
+  S.Invalidate()
+  setTip({})
   table.remove(PM.Data.Beasts)
   S.Invalidate()
   -- hook installation: TooltipDataProcessor and the legacy script hook

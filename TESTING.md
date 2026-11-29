@@ -360,6 +360,9 @@ Voraussetzung: Jäger mit Pet, das nicht auf der höchsten Stufe ist.
       erscheint im Tooltip eine Zeile "PetMentor: Beißen 2 (Pet-Stufe 8) – Neu" in der Statusfarbe (neu grün, wahrscheinlich neu hellgrün, bekannt grau, unbekannt gelb).
 - [ ] Kennt Dein Pet den Rang schon oder kann seine Familie ihn nicht lernen: blaugraue Zeile "nicht für Dein Pet". Ohne Pet gilt das zuletzt bekannte Pet.
 - [ ] Wildtier ohne Lehrdaten, Spieler, NPCs und Wildtiere außerhalb der Datenbank: keine PetMentor-Zeile. Option aus: keine Zeile. Nicht-Jäger: keine Zeile.
+- [ ] Präriewolfalpha (Mulgore) überfahren: Das Spiel zeigt "Beißen 2", PetMentor danach nur noch "Beißen 2", kein "Wutgeheul 1"
+      mehr (auch nach `/reload`, im Zonen-Reiter und im Fähigkeiten-Reiter bei Wutgeheul 1).
+- [ ] Zonenhinweis im Chat: nur ein "PetMentor:" am Zeilenanfang.
 - [ ] Ein Tier mit vielen Fähigkeiten zeigt höchstens vier Zeilen, danach "...". Kein Lua-Fehler beim Überfahren von Einheiten, auch im Kampf.
 - [ ] Optionen > Tastenbelegung: eigene Kategorie "PetMentor" (keine Zeile "HEADER_PETMENTOR"), darin "PetMentor-Fenster öffnen oder schließen" und "PetMentor-Pet-Reiter öffnen oder schließen"
 - [ ] Fenster-Taste: öffnet den Zonen-Reiter, zweiter Druck schließt (egal welcher Reiter offen ist)

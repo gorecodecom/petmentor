@@ -70,7 +70,7 @@ local enUS = {
   options_info = "PetMentor %s - data build %s, generated %s\nCollected beasts: %d\nSavedVariables: account %s, character %s",
 
   alert_title = "PetMentor: new ranks in %s",
-  alert_chat = "PetMentor: learnable in %s: %s",
+  alert_chat = "learnable in %s: %s",
   alert_open = "Open PetMentor",
 
   waypoint_set = "Waypoint set: %s",
@@ -284,7 +284,7 @@ local deDE = {
   options_info = "PetMentor %s - Datenstand %s, erzeugt %s\nGesammelte Wildtiere: %d\nSavedVariables: Account %s, Charakter %s",
 
   alert_title = "PetMentor: neue Ränge in %s",
-  alert_chat = "PetMentor: In %s lernbar: %s",
+  alert_chat = "In %s lernbar: %s",
   alert_open = "PetMentor öffnen",
 
   waypoint_set = "Wegpunkt gesetzt: %s",

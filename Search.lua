@@ -237,6 +237,46 @@ end
 -- Rank of a status for picking the most interesting one of several.
 local STATUS_PRIORITY = { new = 4, maybe_new = 3, unknown_state = 2, known = 1 }
 
+local function validTeaches(teaches)
+  if type(teaches) ~= "table" then return false end
+  for key, rank in pairs(teaches) do
+    if type(key) ~= "string" or type(rank) ~= "number" then return false end
+  end
+  return true
+end
+
+-- What a beast teaches: { [abilityKey] = rank }, nil when unknown. What the game itself showed in the unit tooltip for
+-- this npc id (PetMentorDB.observedTeach, filled by PM.Tooltip) replaces the client teaching table, which lists
+-- abilities some beasts do not have in WoW Forever (Prairie Wolf Alpha: Furious Howl 1).
+function S.Teaches(beast)
+  local obs = PM.DB().observedTeach[beast.id]
+  if type(obs) == "table" and validTeaches(obs.teaches) then return obs.teaches end
+  return beast.teaches
+end
+
+local function sameTeaches(a, b)
+  for key, rank in pairs(a) do
+    if b[key] ~= rank then return false end
+  end
+  for key in pairs(b) do
+    if a[key] == nil then return false end
+  end
+  return true
+end
+
+-- Stores what the game's unit tooltip showed for npcId ({ [abilityKey] = rank }, empty for none). Returns true when
+-- this changed the stored observation.
+function S.ObserveTeaches(npcId, teaches)
+  if type(npcId) ~= "number" or not validTeaches(teaches) then return false end
+  local store = PM.DB().observedTeach
+  local old = store[npcId]
+  if type(old) == "table" and validTeaches(old.teaches) and sameTeaches(old.teaches, teaches) then return false end
+  store[npcId] = { teaches = teaches, at = time() }
+  teacherIndex = nil
+  PM.Fire("KNOWLEDGE_CHANGED", "observed")
+  return true
+end
+
 local function makeRow(beast, zoneFilter, level, relevant)
   local row = {
     beast = beast, id = beast.id, name = PM.BeastName(beast), family = beast.family,
@@ -249,9 +289,10 @@ local function makeRow(beast, zoneFilter, level, relevant)
     row.tooHigh = true
     row.tameLevel = beast.minLevel
   end
-  if beast.teaches then
+  local taught = S.Teaches(beast)
+  if taught then
     local teaches = {}
-    for key, rank in pairs(beast.teaches) do
+    for key, rank in pairs(taught) do
       local ab = PM.Data.Abilities[key]
       local rankInfo = ab and ab.ranks[rank]
       if rankInfo and (not relevant or relevant(key, rank)) then
@@ -604,7 +645,7 @@ end
 local function buildTeacherIndex()
   teacherIndex = {}
   for _, beast in ipairs(PM.Data.Beasts or {}) do
-    for key, rank in pairs(beast.teaches or {}) do
+    for key, rank in pairs(S.Teaches(beast) or {}) do
       local byKey = teacherIndex[key]
       if not byKey then
         byKey = {}
@@ -797,7 +838,8 @@ function S.AbilityQuery(key, rank)
   if result.trainer then return result end
   local level = playerLevel()
   for _, beast in ipairs(PM.Data.Beasts or {}) do
-    local r = beast.teaches and beast.teaches[key]
+    local taught = S.Teaches(beast)
+    local r = taught and taught[key]
     if r and (not rank or rank == r) then
       local row = makeRow(beast, nil, level)
       row.focusKey, row.focusRank = key, r
