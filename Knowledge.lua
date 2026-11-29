@@ -591,12 +591,12 @@ local function countRanks(ranks)
   return n
 end
 
--- Reads are always merged into the stored record, so a smaller read never lowers a known rank
--- (use "Reset learned-state cache" to start over).
-local function store(source, ranks, cover)
+-- Automatic reads are merged into the stored record, so a smaller read (a filtered window) never lowers a known rank.
+-- `replace` (Rescan) stores the read as it is.
+local function store(source, ranks, cover, replace)
   local known = PM.CharDB().known
   local old = known[source]
-  if validRecord(old) then
+  if not replace and validRecord(old) then
     for key, set in pairs(old.ranks) do
       if type(key) == "string" and type(set) == "table" then
         for rank, v in pairs(set) do
@@ -622,8 +622,9 @@ local SCANNERS = {
   beastwindow = function() return K.ScanBeastWindow() end,
 }
 
--- Reads one source now. Returns true when data was stored, else false and a reason.
-function K.Scan(source)
+-- Reads one source now; `replace` overwrites its stored record instead of merging. Returns true when data was stored,
+-- else false and a reason.
+function K.Scan(source, replace)
   if not PM.IsHunter() then return false, "not a hunter" end
   local scanner = SCANNERS[source]
   if not scanner then return false, "unknown source" end
@@ -631,15 +632,16 @@ function K.Scan(source)
   local ok, ranks, info, cover = PM.SafeCall(scanner)
   if not ok then return false, "error" end
   if not ranks then return false, info end
-  store(source, ranks, cover)
+  store(source, ranks, cover, replace)
   return true, info
 end
 
--- Reads everything that can be read right now (used by "Rescan"); returns a list of {source, ok, info}.
+-- Reads everything that can be read right now (used by "Rescan"). Each source that delivers data replaces its stored
+-- record; sources that cannot be read now keep theirs. Returns a list of {source, ok, info}.
 function K.ScanAll()
   local report = {}
   for _, source in ipairs(SOURCE_ORDER) do
-    local ok, info = K.Scan(source)
+    local ok, info = K.Scan(source, true)
     report[#report + 1] = { source = source, ok = ok, info = info }
   end
   return report

@@ -253,7 +253,11 @@ Daten: `rare = true` (81 Tiere) und `elite = true` (81 Tiere), 10 Tiere haben be
 
 - [ ] Raster aus Kacheln (Symbol, Name, "Rang 5/8", Fortschrittsbalken); Punkt oben rechts: grün vollständig, gelb teilweise,
       grau keine (Tooltip nennt die Abdeckung).
-- [ ] "+" / "-" / "R" ändern die manuelle Markierung (Kennzeichnung "[manuell]"); "Neu einlesen" liest alle Quellen.
+- [ ] "+" / "-" / "R" ändern die manuelle Markierung (Kennzeichnung "[manuell]"); "Neu einlesen" liest alle Quellen und ersetzt
+      deren gespeicherten Stand (Ränge, die eine Quelle nicht mehr meldet, verschwinden).
+- [ ] Erster Login nach dem Update: Chatzeile "Der gespeicherte Lernstand gehörte einem anderen Charakter ..." bei jedem Jäger mit
+      altem Stand; danach zeigt "Gelernt" nur, was dieser Charakter liest. Charakter löschen, gleichnamig neu erstellen: wieder
+      die Chatzeile, kein Fortschritt des alten Charakters.
 - [ ] Unten: Quellen mit Lesezeit und "Abdeckung: ...".
 
 ## 23. Minimap-Button

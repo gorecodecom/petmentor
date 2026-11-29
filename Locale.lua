@@ -56,6 +56,7 @@ local enUS = {
   max_known_rank = "Highest known rank",
   mark_plus = "+", mark_minus = "-",
   rescan = "Rescan", rescan_done = "Rescan done: %d of %d sources delivered data.",
+  chardb_reset = "The saved learned state belonged to another character with this name and was cleared.",
   source_craft = "Beast Training window", source_petbook = "Pet spellbook", source_playerbook = "Hunter spellbook",
   source_trainer = "Pet trainer window", source_manual = "Manual marks",
 
@@ -268,6 +269,7 @@ local deDE = {
   max_known_rank = "Höchster bekannter Rang",
   mark_plus = "+", mark_minus = "-",
   rescan = "Neu einlesen", rescan_done = "Neu eingelesen: %d von %d Quellen lieferten Daten.",
+  chardb_reset = "Der gespeicherte Lernstand gehörte einem anderen Charakter mit diesem Namen und wurde gelöscht.",
   source_craft = "Wildtier-Training-Fenster", source_petbook = "Pet-Zauberbuch", source_playerbook = "Jäger-Zauberbuch",
   source_trainer = "Pet-Trainer-Fenster", source_manual = "Manuelle Markierungen",
 

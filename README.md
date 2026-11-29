@@ -232,8 +232,11 @@ button that opens the zone. A `*` marks a rank that is only probably new. In com
 
 The learned state is the **hunter's Beast Training**, not only the pet that is out. PetMentor unions several
 independent providers, each protected by `pcall` and API feature detection, and stores the result per character
-(`PetMentorCharDB.known[source]` with a timestamp and the coverage of the source). Reads are always merged into the
-stored record, so a smaller read never lowers a known rank (use "Reset learned-state cache" to start over).
+(`PetMentorCharDB.known[source]` with a timestamp and the coverage of the source). Automatic reads are merged into the
+stored record, so a smaller read never lowers a known rank; "Rescan" replaces the record of every source that delivers
+data now (use "Reset learned-state cache" to start over). `PetMentorCharDB.owner` holds the player GUID: the game keys the
+file by name and realm, so on login data of another owner (a deleted and recreated character with the same name) or of no
+recorded owner is dropped, with a chat line when there was anything to drop.
 
 **Primary source: Beast Training learn spells.** The client table `SkillLineAbility` (skill line 261, Beast Training)
 lists the hunter's learn spell for every rank of the wild and the trainer abilities. `Data/LearnSpells.lua` holds them

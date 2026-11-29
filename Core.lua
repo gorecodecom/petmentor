@@ -259,6 +259,20 @@ PM.RegisterEvent("ADDON_LOADED", function(_, name)
   PM.Fire("ADDON_LOADED")
 end)
 
+-- The per-character file is keyed by name and realm, so a deleted and recreated character inherits the old one. The
+-- player GUID identifies the character: data of another owner, or of an unknown one (saved before this check existed),
+-- is dropped. Returns true when anything was dropped.
+function PM.ClaimCharDB(guid)
+  if type(guid) ~= "string" or guid == "" or PM.IsSecret(guid) then return false end
+  local db = PM.CharDB()
+  if db.owner == guid then return false end
+  local stale = next(db.known) ~= nil or next(db.manual) ~= nil or db.lastPet ~= nil
+  _G.PetMentorCharDB = { owner = guid }
+  PM.CharDB()
+  return stale
+end
+
 PM.RegisterEvent("PLAYER_LOGIN", function()
+  if PM.ClaimCharDB(UnitGUID and UnitGUID("player")) then PM.Print(PM.L.chardb_reset) end
   PM.Fire("PLAYER_LOGIN")
 end)

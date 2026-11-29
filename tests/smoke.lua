@@ -1389,6 +1389,18 @@ local function runSuite(locale)
   PetMentorCharDB, PetMentorDB = nil, nil
   noerr(function() K.Status("Claw", 1); S.ZoneQuery("Durotar", {}); PM.Collector.Count() end, "queries on nil SV")
 
+  -- the per-character file belongs to one character: a recreated character with the same name starts clean
+  PetMentorCharDB = { known = { petbook = { at = 1, ranks = { Claw = { true } } } }, manual = { Bite = { false } }, lastPet = { name = "Old" } }
+  check(PM.ClaimCharDB("Player-1-AAA") == true and PetMentorCharDB.owner == "Player-1-AAA", "legacy file without owner is claimed")
+  check(next(PM.CharDB().known) == nil and next(PM.CharDB().manual) == nil and PM.CharDB().lastPet == nil, "legacy data is dropped")
+  PM.CharDB().manual.Claw = { true }
+  check(PM.ClaimCharDB("Player-1-AAA") == false and PM.CharDB().manual.Claw, "same owner keeps its data")
+  check(PM.ClaimCharDB("Player-1-BBB") == true and PM.CharDB().manual.Claw == nil, "another character's data is dropped")
+  check(PM.ClaimCharDB(nil) == false and PetMentorCharDB.owner == "Player-1-BBB", "no guid: nothing changes")
+  PetMentorCharDB = nil
+  check(PM.ClaimCharDB("Player-1-CCC") == false and PetMentorCharDB.owner == "Player-1-CCC", "empty file is claimed silently")
+  PetMentorCharDB = nil
+
   -- craft provider with stubbed API
   PetMentorCharDB = nil
   GetNumCrafts = function() return 3 end
@@ -1402,6 +1414,10 @@ local function runSuite(locale)
   local ok = K.Scan("craft")
   check(ok and K.MaxRank("Claw") == 3 and K.MaxRank("Bite") == 4, "craft provider parses arabic and roman ranks")
   check(#K.unmatched == 1 and K.unmatched[1].name == "Mystery Spell", "unmatched names kept")
+  PetMentorCharDB.known.craft.ranks.Swipe = { true } -- stale rank the window no longer lists
+  K.Scan("craft")
+  check(K.MaxRank("Swipe") == 1, "automatic read merges into the stored record")
+  check(K.Scan("craft", true) and K.MaxRank("Swipe") == 0 and K.MaxRank("Claw") == 3, "replacing read drops ranks the source no longer lists")
   GetNumCrafts = function() return 1 end
   GetCraftDisplaySkillLine = function() return "Enchanting" end
   GetCraftName = function() return "Enchanting" end
