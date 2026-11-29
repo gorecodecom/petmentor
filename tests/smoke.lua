@@ -273,11 +273,25 @@ local function featureSuite(PM)
   check(#PM.Tooltip.Lines(prowler) == 0, "tooltip: not for non-hunters")
   UnitClass = savedClass
   -- compact: at most 4 lines then "..."
-  table.insert(PM.Data.Beasts, { id = 999001, en = "Test Beast", family = "Wolf", minLevel = 1, maxLevel = 1, zones = { "Durotar" },
+  table.insert(PM.Data.Beasts, { id = 999001, en = "Test Beast", family = "Wolf", minLevel = 60, maxLevel = 60, zones = { "Durotar" },
     teaches = { Bite = 3, Claw = 3, Cower = 2, Dash = 1, Prowl = 1, Dive = 1 }, src = 1 })
   S.Invalidate()
   local many = PM.Tooltip.Lines("Creature-0-1-1-1-999001-0000AAAA")
   check(#many == 5 and many[5][1] == "...", "tooltip: four lines at most, then an ellipsis (" .. #many .. ")")
+  -- a beast only teaches a rank once it reaches the rank's pet level (Prairie Wolf Alpha 9-10, Furious Howl 1 at 10)
+  local alpha = S.BeastById(2960)
+  local function howl(row) for _, t in ipairs(row.teaches or {}) do if t.key == "Furious Howl" then return t end end end
+  check(howl(S.BeastRow(alpha)).fromLevel == 10 and not howl(S.BeastRow(alpha)).tooLow, "partial teacher: fromLevel 10, no specimen level given")
+  check(howl(S.BeastRow(alpha, 9)).tooLow and howl(S.BeastRow(alpha, 10)).tooLow == nil, "specimen level 9 is too low, 10 is not")
+  local alphaLines = PM.Tooltip.Lines("Creature-0-1-1-1-2960-0000AAAA", 9)
+  local tooLowText = string.format(PM.L.tip_too_low, 10)
+  local foundLow = false
+  for _, line in ipairs(alphaLines) do if line[1]:find(tooLowText, 1, true) then foundLow = true end end
+  check(foundLow, "tooltip of a level 9 alpha says Furious Howl only from beast level 10")
+  local patriarchTeaches = false
+  for _, b in ipairs(S.TeachersOf("Cower", 4)) do if b.en == "Savannah Patriarch" then patriarchTeaches = true end end
+  check(not patriarchTeaches and not howl(S.BeastRow({ id = 1, en = "Low", family = "Wolf", minLevel = 5, maxLevel = 6, zones = {},
+    teaches = { ["Furious Howl"] = 1 } }) or {}), "a beast below the rank's level never teaches it")
   table.remove(PM.Data.Beasts)
   S.Invalidate()
   -- hook installation: TooltipDataProcessor and the legacy script hook
@@ -721,8 +735,9 @@ local function petSuite(PM)
   check(byKey.Growl and byKey.Growl.kind == "trainer" and byKey.Growl.ranks[1].summary == nil, "trainer ability: no beast summary")
   local sum = byKey.Claw.ranks[1].summary
   local bruteMin, bruteCount = 999, 0
+  local claw3 = PM.Data.Abilities.Claw.ranks[3].level
   for _, beast in ipairs(PM.Data.Beasts) do
-    if beast.teaches and beast.teaches.Claw == 3 then
+    if beast.teaches and beast.teaches.Claw == 3 and (beast.maxLevel or beast.minLevel or 0) >= claw3 then
       bruteCount = bruteCount + 1
       if (beast.minLevel or 999) < bruteMin then bruteMin = beast.minLevel or 999 end
     end

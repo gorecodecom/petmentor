@@ -9,6 +9,7 @@ PM.Tooltip = T
 
 local MAX_LINES = 4
 local NOT_FOR_PET_COLOR = { 0.55, 0.65, 0.85 }
+local TOO_LOW_COLOR = { 0.6, 0.6, 0.6 }
 
 -- npc id of a Creature or Vehicle guid, nil for anything else (players, pets, unreadable or secret guids).
 local function npcIdFromGuid(guid)
@@ -19,14 +20,15 @@ local function npcIdFromGuid(guid)
 end
 
 -- Lines for the beast with this guid: list of { text, r, g, b }. Empty for non-hunters, when the setting is off, for
--- beasts that are not in the data or teach nothing known, and for unreadable guids.
-function T.Lines(guid)
+-- beasts that are not in the data or teach nothing known, and for unreadable guids. unitLevel (optional): the level of
+-- the specimen; ranks above it are shown as "only from beast level N".
+function T.Lines(guid, unitLevel)
   local lines = {}
   if not PM.Setting("tooltipHint") or not PM.IsHunter() then return lines end
   local npcId = npcIdFromGuid(guid)
   local beast = npcId and PM.Search.BeastById(npcId)
   if not beast or not beast.teaches then return lines end
-  local row = PM.Search.BeastRow(beast)
+  local row = PM.Search.BeastRow(beast, unitLevel)
   if not row.teaches then return lines end
   local ref = PM.Pet.Reference()
   for i, t in ipairs(row.teaches) do
@@ -35,7 +37,9 @@ function T.Lines(guid)
       break
     end
     local label, color = UI.StatusLabel(t.status), UI.StatusColor(t.status)
-    if t.status ~= "known" and ref and not PM.Pet.RankRelevant(t.key, t.rank, ref) then
+    if t.tooLow then
+      label, color = string.format(L.tip_too_low, t.petLevel), TOO_LOW_COLOR
+    elseif t.status ~= "known" and ref and not PM.Pet.RankRelevant(t.key, t.rank, ref) then
       label, color = L.tip_not_pet, NOT_FOR_PET_COLOR
     end
     lines[#lines + 1] = {
@@ -45,8 +49,16 @@ function T.Lines(guid)
   return lines
 end
 
-local function addLines(tooltip, guid)
-  local lines = T.Lines(guid)
+-- Level of a unit, nil when unknown ("??" bosses report -1) or secret.
+local function unitLevelOf(unit)
+  if not (unit and UnitLevel) then return nil end
+  local ok, level = pcall(UnitLevel, unit)
+  if not ok or PM.IsSecret(level) or type(level) ~= "number" or level < 1 then return nil end
+  return level
+end
+
+local function addLines(tooltip, guid, unit)
+  local lines = T.Lines(guid, unitLevelOf(unit))
   if #lines == 0 then return end
   for _, line in ipairs(lines) do tooltip:AddLine(line[1], line[2], line[3], line[4]) end
   tooltip:Show()
@@ -56,17 +68,16 @@ end
 local function onUnitData(tooltip, data)
   if tooltip ~= GameTooltip then return end
   local guid = type(data) == "table" and data.guid or nil
-  if not guid and tooltip.GetUnit then
-    local _, unit = tooltip:GetUnit()
-    if unit and UnitGUID then guid = UnitGUID(unit) end
-  end
-  addLines(tooltip, guid)
+  local unit
+  if tooltip.GetUnit then _, unit = tooltip:GetUnit() end
+  if not guid and unit and UnitGUID then guid = UnitGUID(unit) end
+  addLines(tooltip, guid, unit)
 end
 
 -- Legacy script hook.
 local function onTooltipSetUnit(tooltip)
   local _, unit = tooltip:GetUnit()
-  if unit and UnitGUID then addLines(tooltip, UnitGUID(unit)) end
+  if unit and UnitGUID then addLines(tooltip, UnitGUID(unit), unit) end
 end
 
 local installed = false
