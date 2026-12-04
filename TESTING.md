@@ -395,6 +395,29 @@ Voraussetzung: Jäger mit Pet, das nicht auf der höchsten Stufe ist.
 - [ ] Rang oder Fähigkeit wechseln: Filter bleibt, solange die Zone dafür Lehrer hat, sonst springt er auf "Alle Zonen".
 - [ ] Pet-Trainer-Fähigkeiten zeigen kein Dropdown. Das Dropdown sieht wie die übrigen Blizzard-Dropdowns aus (bei älteren Clients ersatzweise das klassische Menü).
 
+## 30. Pet-Hinweise: Hunger und seltene Wildtiere
+
+- [ ] `/petmentor test hunger`: kleines Hinweisfenster mit Pet-Name, "Glückseligkeit: Unglücklich" und - bei Futter in den Taschen - Knopf "Füttern: <Futter> (<Anzahl>)",
+      sonst der Text "Kein passendes Futter in den Taschen (Nahrung: ...)". Schließen-Kreuz schließt; ziehen verschiebt, die Position bleibt nach `/reload`.
+- [ ] `/petmentor test rare`: Fenster "Seltenes zähmbares Wildtier" mit Name, Selten-Markierung, Stufe, Familie, gelehrten Rängen mit Status und Knopf "Anvisieren"; schließt nach etwa 30 s.
+- [ ] Im Kampf zeigen beide Testbefehle nur einen Hinweis im Chat, kein Fenster.
+- [ ] Hunger: Pet hungern lassen (nicht füttern) bis "Unglücklich": genau eine Chatzeile "<Pet> ist unglücklich.", leiser Ton, Fenster mit Knopf. Weitere Schwankungen im Bereich
+      "Unglücklich" melden nichts neu.
+- [ ] Knopf klicken: Pet frisst, Fenster verschwindet. Ist das Pet nach etwa 25 s noch unglücklich, erscheint das Fenster wieder; ist es satt, bleibt es weg.
+- [ ] Im Pet-Reiter ein anderes Futter angeklickt: der Knopf im Hinweis nutzt dieses Futter. Beim Verbrauchen/Verschieben von Futter aktualisiert sich der Knopf (Anzahl, Futter).
+- [ ] Alles Futter aus den Taschen: Text mit der Nahrung des Pets, kein Knopf. Futter wieder ins Gepäck: Knopf erscheint (außerhalb des Kampfs).
+- [ ] Option "Auch erinnern, wenn das Pet nur zufrieden ist": an = Hinweis auch bei "Zufrieden" (mit Satz zu +25 % Schaden), aus = nur bei "Unglücklich". Erneuter Hinweis erst nach
+      einem Anstieg über die Schwelle.
+- [ ] Pet wird im Kampf hungrig: im Kampf nichts; nach dem Kampf erscheint der Hinweis, falls es noch hungrig ist. Kampfbeginn blendet ein offenes Fenster samt Knopf aus,
+      nach dem Kampf kommt es ohne zweite Chatzeile wieder. Kein "Aktion blockiert", kein Lua-Fehler.
+- [ ] Pet tot oder weggeschickt: kein Hinweis; wiederbelebt und hungrig: Hinweis. Option "An hungriges Pet erinnern" aus: nie ein Hinweis.
+- [ ] Seltenes zähmbares Wildtier anvisieren, überfahren oder (mit eingeschalteten Namensplaketten) in Sichtweite bringen: Chatzeile mit Name, Familie, Stufe, "Selten"/"Selten Elite"
+      und gelehrten Rängen samt Status, Raidwarnungs-Ton, Fenster mit Knopf "Anvisieren". Der Knopf visiert das Tier an (`/targetexact`).
+- [ ] Dasselbe Tier meldet sich 10 Minuten lang nicht erneut; andere seltene Tiere sofort. Normale Wildtiere, tote Tiere, Spieler und Tiere außerhalb der Datenbank melden nichts.
+- [ ] Im Kampf nur Chatzeile und Ton, kein Fenster; Kampfbeginn blendet das offene Fenster aus. Option "Hinweis bei seltenen zähmbaren Wildtieren" aus: nichts.
+- [ ] Optionen-Reiter: zwei Spalten, alle Häkchen sichtbar (auch die drei neuen), nichts ragt über den Rand, Häkchen bleiben nach `/reload`.
+- [ ] **Offen/ungeprüft:** Ereignisse für die Glückseligkeit (`UNIT_HAPPINESS` bzw. `UNIT_POWER_*` für "pet") und die Namensplaketten-Erkennung auf WoW Forever; bitte melden, wenn ein Hinweis ausbleibt.
+
 ## Was ich zu jedem Fehler brauche
 
 1. Der genaue Fehlertext (Popup) oder was angezeigt wurde statt des Erwarteten.

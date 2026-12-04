@@ -6,7 +6,7 @@ local FILES = {
   "Data/Beasts.lua", "Data/Spots.lua", "Knowledge.lua", "Search.lua", "Collector.lua", "Pet.lua", "Map/WorldMapPin.lua",
   "Map/WorldMap.lua", "Map/Minimap.lua", "Map/TomTom.lua", "UI/Widgets.lua", "UI/MiniZoneMap.lua", "UI/BeastDetail.lua",
   "UI/BeastRow.lua", "UI/ZoneTab.lua", "UI/AbilityTab.lua", "UI/LearnedTab.lua", "UI/PetTab.lua", "UI/OptionsTab.lua", "UI/Legend.lua", "UI/Tooltip.lua",
-  "UI/MinimapButton.lua", "UI/MainFrame.lua", "UI/ZoneAlert.lua", "Debug.lua",
+  "UI/MinimapButton.lua", "UI/MainFrame.lua", "UI/ZoneAlert.lua", "UI/PetAlerts.lua", "Debug.lua",
   "Commands.lua", "Bindings.lua",
 }
 
@@ -88,6 +88,7 @@ end
 
 ATTR_CALLS = {}
 SECURE_LOG = {}
+local SECURE_NAMES = { PetMentorOpenTrainingButton = true, PetMentorHungerAlertButton = true, PetMentorRareAlertButton = true }
 local function newMk()
   local all = {}
   local mk
@@ -121,7 +122,7 @@ local function newMk()
     setmetatable(t, {
       __index = function(self, k)
         local f = baseIndex(self, k)
-        if type(f) == "function" and type(k) == "string" and rawget(self, "frameName") == "PetMentorOpenTrainingButton" then
+        if type(f) == "function" and type(k) == "string" and SECURE_NAMES[rawget(self, "frameName")] then
           return function(...)
             SECURE_LOG[#SECURE_LOG + 1] = { method = k, combat = InCombatLockdown() }
             return f(...)
@@ -1581,6 +1582,19 @@ local function runSuite(locale)
   check(not K.Scan("beasttraining"), "erroring IsPlayerSpell is survived")
   IsPlayerSpell = nil
   check(not K.Scan("beasttraining"), "missing IsPlayerSpell is survived")
+  -- a rank learned in combat (a tamed beast uses it) is read once combat ends
+  PetMentorCharDB.known = {}
+  knownSpells = { [5149] = true, [1853] = true, [14922] = true, [4195] = true, [24547] = true, [2980] = true, [2981] = true }
+  IsPlayerSpell = function(id) return knownSpells[id] == true end
+  local savedLockdown = InCombatLockdown
+  InCombatLockdown = function() return true end
+  for _, event in ipairs({ "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "PET_BAR_UPDATE" }) do fire(event) end
+  runTimers()
+  check(not K.HasState(), "no Beast Training read in combat")
+  InCombatLockdown = savedLockdown
+  fire("PLAYER_REGEN_ENABLED"); runTimers()
+  check(K.MaxRank("Claw") == 2, "rank learned in combat is read after combat")
+  IsPlayerSpell = nil
 
   -- trainer window only: wild abilities stay unknown_state
   PetMentorCharDB.known = {}
@@ -1896,11 +1910,442 @@ local function runSuite(locale)
   return PM
 end
 
+
+-- Pet alerts: hunger reminder with a Feed button and the rare tameable beast alert. Their secure buttons follow the
+-- Pet tab rules: children of UIParent, never anchored to PetMentor frames, touched out of combat only.
+local function alertSuite(locale)
+  resetEnv(locale)
+  PetMentorDB, PetMentorCharDB = nil, nil
+  local PM = loadAddon()
+  fire("ADDON_LOADED", "PetMentor")
+  local L, A, S = PM.L, PM.PetAlerts, PM.Search
+  local mk, all = newMk()
+  ATTR_CALLS, SECURE_LOG = {}, {}
+  CreateFrame = function(kind, name, parent) local f = mk(); f.frameName = name; f.parentArg = parent; f.frameType = kind; return f end
+  UIParent = mk()
+  local function named(name)
+    for _, f in ipairs(all) do if rawget(f, "frameName") == name then return f end end
+  end
+  local function alertAttrs(button)
+    local list = {}
+    for _, c in ipairs(ATTR_CALLS) do if c.frame == button then list[#list + 1] = c end end
+    return list
+  end
+
+  local combat, now = false, 1000
+  InCombatLockdown = function() return combat end
+  time = function() return now end
+  local sounds = {}
+  PlaySound = function(id) sounds[#sounds + 1] = id end
+  SOUNDKIT = { TELL_MESSAGE = 3081, RAID_WARNING = 8959 }
+
+  -- pet with a readable happiness power and one piece of meat in the bags
+  local petOut, petDead, mood, bagCount, bagSlot = true, false, 90, 4, 2
+  UnitExists = function(unit) return unit == "pet" and petOut or (unit ~= "pet" and unit ~= nil) end
+  UnitIsDead = function(unit) return unit == "pet" and petDead or false end
+  UnitName = function(unit) return unit == "pet" and "Rex" or "Unit" end
+  UnitLevel = function(unit) return unit == "pet" and 20 or 40 end
+  UnitCreatureFamily = function() return "Katze" end
+  UnitPower = function(unit) return unit == "pet" and mood or 0 end
+  UnitPowerMax = function() return 100 end
+  local foodId
+  for id, t in pairs(PM.Data.PetFood.items) do if t == 1 and (not foodId or id < foodId) then foodId = id end end
+  C_Container = {
+    GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end,
+    GetContainerItemInfo = function(bag, slot)
+      if slot == bagSlot and bagCount > 0 then return { itemID = foodId, stackCount = bagCount, iconFileID = 9 } end
+    end,
+  }
+  C_Item = { GetItemInfo = function() return "Wolfsfleisch", "link", 1, 20 end }
+  local function power() fire("UNIT_POWER_FREQUENT", "pet") end
+  local function setMood(value) mood = value; power() end
+
+  check(PM.DEFAULTS.hungerAlert == true and PM.DEFAULTS.hungerContent == true and PM.DEFAULTS.rareAlert == true, "pet alert settings default on")
+  for _, key in ipairs({ "hungerAlert", "hungerContent", "rareAlert" }) do
+    local listed = false
+    for _, k in ipairs(PM.SETTING_ORDER) do if k == key then listed = true end end
+    check(listed, "setting listed in the options: " .. key)
+  end
+  for _, key in ipairs({ "opt_hunger", "opt_hunger_content", "opt_rare" }) do
+    check(PM.Locales.enUS[key] and PM.Locales.deDE[key], "option label in both locales: " .. key)
+  end
+  check(PM.NpcIdFromGuid("Creature-0-1-1-1-118-0000AAAA") == 118 and PM.NpcIdFromGuid("Vehicle-0-1-1-1-77-0") == 77
+    and PM.NpcIdFromGuid("Player-1-2") == nil and PM.NpcIdFromGuid(nil) == nil, "npc id from guid")
+
+  -- hunger: nothing while happy, one reminder per drop
+  local feedButtonText = string.format(L.hunger_feed_button, "Wolfsfleisch", 4)
+  mood = 20
+  fire("UNIT_POWER_FREQUENT", "pet", "FOCUS")
+  check(named("PetMentorHungerAlert") == nil, "focus ticks of the pet do not run the hunger check")
+  mood = 90
+  power()
+  check(named("PetMentorHungerAlert") == nil and #sounds == 0, "happy pet: no reminder")
+  local c0 = #chat
+  setMood(20)
+  local frame, button = named("PetMentorHungerAlert"), named("PetMentorHungerAlertButton")
+  check(frame and frame.shown and #chat == c0 + 1 and chat[#chat]:find("Rex", 1, true) and chat[#chat]:find(L.hunger_mood_1, 1, true),
+    "unhappy pet: reminder frame and one chat line (" .. tostring(chat[#chat]) .. ")")
+  check(#sounds == 1 and sounds[1] == 3081, "reminder plays the mild sound once")
+  check(frame.title.text:find("Rex", 1, true) and frame.text.text:find(L["pet_happy_1"], 1, true) and frame.text.text:find("20", 1, true),
+    "reminder names the pet and its mood")
+  check(button and button.parentArg == UIParent and button.shown and button.text == feedButtonText, "feed button text: " .. tostring(button and button.text))
+  local attrs = alertAttrs(button)
+  check(#attrs == 2 and attrs[1].name == "type" and attrs[1].value == "macro" and attrs[2].name == "macrotext"
+    and attrs[2].value == "/cast Feed Pet\n/use 0 2", "feed button macro attributes")
+  for _, c in ipairs(ATTR_CALLS) do check(not c.combat, "alert attribute set outside combat") end
+  local relativeOk, anchoredToButton = true, false
+  for _, f in ipairs(all) do
+    for _, pt in ipairs(rawget(f, "pointLog") or {}) do
+      if rawget(f, "frameName") == "PetMentorHungerAlertButton" or rawget(f, "frameName") == "PetMentorRareAlertButton" then
+        if pt[2] ~= UIParent then relativeOk = false end
+      elseif pt[2] == named("PetMentorHungerAlertButton") or pt[2] == named("PetMentorRareAlertButton") then
+        anchoredToButton = true
+      end
+    end
+  end
+  check(relativeOk and not anchoredToButton, "alert buttons are anchored to UIParent only, nothing is anchored to them")
+  setMood(15); setMood(25)
+  check(#chat == c0 + 1 and #sounds == 1, "no second reminder while the pet stays hungry")
+  setMood(50)
+  check(frame.shown and #chat == c0 + 1, "content with the setting on keeps the reminder, no repeat")
+  setMood(90)
+  check(not frame.shown and not button.shown, "reminder hides once the pet is above the threshold")
+  setMood(50)
+  check(frame.shown and #chat == c0 + 2 and frame.text.text:find(L.hunger_content_hint, 1, true), "re-armed: dropping to content reminds again")
+  PM.SetSetting("hungerContent", false)
+  check(not frame.shown and not button.shown, "content no longer counts: reminder hidden")
+  setMood(90); setMood(50)
+  check(not frame.shown and #chat == c0 + 2, "content with the setting off: no reminder")
+  setMood(20)
+  check(frame.shown and #chat == c0 + 3, "unhappy still reminds with the setting off")
+  PM.SetSetting("hungerContent", true)
+  setMood(90)
+
+  -- combat: remembered, shown after combat; hidden when combat starts and shown again quietly
+  local attrCount, logCount, chatCount = #ATTR_CALLS, #SECURE_LOG, #chat
+  combat = true
+  setMood(20)
+  check(not frame.shown and #ATTR_CALLS == attrCount and #SECURE_LOG == logCount and #chat == chatCount, "in combat the reminder is only remembered")
+  setMood(10)
+  combat = false
+  fire("PLAYER_REGEN_ENABLED")
+  check(frame.shown and button.shown and #chat == chatCount + 1, "reminder shown after combat when the pet is still hungry")
+  fire("PLAYER_REGEN_DISABLED")
+  check(not frame.shown and not button.shown, "reminder and button hidden when combat starts")
+  combat = true
+  setMood(5)
+  logCount, attrCount, chatCount = #SECURE_LOG, #ATTR_CALLS, #chat
+  local soundCount = #sounds
+  fire("BAG_UPDATE_DELAYED"); runTimers()
+  check(#SECURE_LOG == logCount and #ATTR_CALLS == attrCount, "no secure button call in combat after a bag update")
+  combat = false
+  fire("PLAYER_REGEN_ENABLED")
+  check(frame.shown and button.shown and #chat == chatCount and #sounds == soundCount, "hidden by combat: shown again without a second chat line or sound")
+  fire("PLAYER_REGEN_DISABLED")
+  combat = true
+  setMood(95)
+  combat = false
+  fire("PLAYER_REGEN_ENABLED")
+  check(not frame.shown, "pet fed during combat: no reminder afterwards")
+  for _, c in ipairs(SECURE_LOG) do check(not c.combat, "alert button method " .. c.method .. " called outside combat") end
+
+  -- feed click: hidden after the full click, shown again when still hungry after the effect
+  setMood(20)
+  chatCount = #chat
+  check(frame.shown, "hungry again")
+  button.scripts.PostClick(button, "LeftButton", true)
+  check(frame.shown and button.shown, "the down event alone does not hide the reminder")
+  button.scripts.PostClick(button, "LeftButton", false)
+  check(not frame.shown and not button.shown, "reminder hidden after the Feed click")
+  setMood(15)
+  check(not frame.shown, "no reminder while the Feed effect runs")
+  runTimers()
+  check(frame.shown and #chat == chatCount + 1, "still hungry after the recheck: reminder again")
+  button.scripts.PostClick(button, "LeftButton", false)
+  setMood(95)
+  runTimers()
+  check(not frame.shown and #chat == chatCount + 1, "fed: no reminder after the recheck")
+
+  -- bag changes update count and item; unchanged macros are not rewritten
+  setMood(20)
+  attrCount = #ATTR_CALLS
+  bagCount = 7
+  fire("BAG_UPDATE_DELAYED"); runTimers()
+  check(button.text == string.format(L.hunger_feed_button, "Wolfsfleisch", 7) and #ATTR_CALLS == attrCount, "bag update changes the count without rewriting the macro")
+  bagSlot = 1
+  fire("BAG_UPDATE"); runTimers()
+  local last = ATTR_CALLS[#ATTR_CALLS]
+  check(#ATTR_CALLS == attrCount + 2 and last.name == "macrotext" and last.value == "/cast Feed Pet\n/use 0 1", "moved food: macro follows")
+  bagCount = 0
+  fire("BAG_UPDATE_DELAYED"); runTimers()
+  local diet = PM.Pet.DietText(PM.Pet.Diet(PM.Pet.Info()))
+  check(frame.shown and not button.shown and frame.text.text:find(string.format(L.hunger_no_food, diet), 1, true) and diet ~= "",
+    "food gone: no button, text names the diet (" .. frame.text.text .. ")")
+  bagCount = 3
+  fire("BAG_UPDATE_DELAYED"); runTimers()
+  check(button.shown and button.text == string.format(L.hunger_feed_button, "Wolfsfleisch", 3), "food back: button returns")
+
+  -- no food at the moment of the drop: chat names the diet, no button write
+  setMood(90)
+  bagCount = 0
+  attrCount, chatCount = #ATTR_CALLS, #chat
+  setMood(20)
+  check(frame.shown and not button.shown and #ATTR_CALLS == attrCount and chat[#chat]:find(string.format(L.hunger_no_food, diet), 1, true),
+    "no suitable food: text instead of a button")
+  bagCount = 3
+  setMood(90)
+
+  -- dead or missing pet, setting off, non-hunter, unreadable happiness, dismiss
+  setMood(20)
+  check(frame.shown, "hungry before the checks below")
+  petDead = true
+  fire("UNIT_PET", "player")
+  check(not frame.shown, "dead pet: reminder hidden")
+  petDead = false
+  chatCount = #chat
+  fire("UNIT_PET", "player")
+  check(frame.shown and #chat == chatCount + 1, "revived pet that is still hungry: reminded again")
+  petOut = false
+  fire("UNIT_PET", "player")
+  check(not frame.shown, "no pet: reminder hidden")
+  petOut = true
+  PM.SetSetting("hungerAlert", false)
+  check(not frame.shown, "setting off hides the reminder")
+  chatCount = #chat
+  setMood(90); setMood(20)
+  check(not frame.shown and #chat == chatCount, "setting off: nothing")
+  PM.SetSetting("hungerAlert", true)
+  check(frame.shown and #chat == chatCount + 1, "setting back on while hungry: reminder")
+  local savedClass = UnitClass
+  UnitClass = function() return "Warrior", "WARRIOR" end
+  setMood(90); setMood(20)
+  check(not frame.shown, "non-hunter: nothing")
+  UnitClass = savedClass
+  setMood(90)
+  setMood(20)
+  setMood(90)
+  setMood(20)
+  chatCount = #chat
+  UnitPower = function() return nil end
+  power()
+  check(frame.shown, "unreadable happiness keeps the state")
+  UnitPower = function(unit) return unit == "pet" and mood or 0 end
+  UnitPowerMax = function() return 100 end
+
+  -- taming: the new pet reports its happiness a moment after UNIT_PET; the previous pet's reminder does not block it
+  local petGuid = "Pet-0-1-1-1-3619-0100000001"
+  UnitGUID = function(unit) return unit == "pet" and petGuid or nil end
+  setMood(90); setMood(20)
+  chatCount = #chat
+  petGuid = "Pet-0-1-1-1-3619-0100000002"
+  UnitPowerMax = function() return 0 end
+  fire("UNIT_PET", "player")
+  check(#chat == chatCount, "tamed pet without readable happiness: nothing yet")
+  UnitPowerMax = function() return 100 end
+  runTimers()
+  check(frame.shown and #chat == chatCount + 1, "tamed hungry pet: reminded once its happiness is readable")
+  petGuid = "Pet-0-1-1-1-3619-0100000003"
+  fire("UNIT_PET", "player")
+  check(#chat == chatCount + 2, "another hungry pet from the stable: reminded right away")
+  runTimers()
+  check(#chat == chatCount + 2, "the delayed rechecks do not repeat the reminder")
+  local dbg = A.HungerDebug()
+  check(dbg:find("zone 1 (20/100)", 1, true) and dbg:find("armed=false", 1, true) and dbg:find("UNIT_POWER_FREQUENT=", 1, true),
+    "hunger debug line: " .. dbg)
+  UnitGUID = nil
+  setMood(90); setMood(20)
+
+  -- WoW Forever: the happiness power is a secret value; the stable entry's happinessLevel gives the zone
+  local savedSecret, savedStable = issecretvalue, C_StableInfo
+  local stableLevel = 3
+  issecretvalue = function(v) return v == mood end
+  C_StableInfo = { GetActivePetList = function() return { { name = "Rex", level = 20, happinessLevel = stableLevel, slotID = 1 } } end }
+  power()
+  check(not frame.shown, "secret power, stable says happy: reminder hidden")
+  chatCount = #chat
+  stableLevel = 2
+  fire("UNIT_HAPPINESS", "pet")
+  check(frame.shown and #chat == chatCount + 1 and frame.text.text:find(L.pet_happy_2, 1, true)
+    and frame.text.text:find(L.hunger_content_hint, 1, true) and button.shown, "secret power, stable says content: reminder with feed button")
+  check(A.HungerDebug():find("zone 2 (stable)", 1, true), "debug line names the stable source")
+  stableLevel = nil
+  power()
+  check(frame.shown, "neither source readable: state kept")
+  stableLevel = 3
+  power()
+  issecretvalue, C_StableInfo = savedSecret, savedStable
+  setMood(90); setMood(20)
+
+  -- dragging saves the position; secure button follows out of combat only
+  frame.GetPoint = function() return "TOPLEFT", nil, "TOPLEFT", 12, -34 end
+  local points = #(rawget(button, "pointLog") or {})
+  frame.scripts.OnDragStop(frame)
+  local pos = PM.DB().ui.hungerAlertPos
+  check(pos and pos.point == "TOPLEFT" and pos.x == 12 and pos.y == -34, "hunger alert position saved")
+  check(#(rawget(button, "pointLog") or {}) == points + 1, "button follows the dragged frame out of combat")
+  combat = true
+  logCount = #SECURE_LOG
+  frame.scripts.OnDragStop(frame)
+  check(#SECURE_LOG == logCount, "dragging in combat leaves the button alone")
+  combat = false
+
+  -- preview commands
+  frame:Hide()
+  button:Hide()
+  noerr(function() SlashCmdList["PETMENTOR"]("test hunger") end, "/petmentor test hunger")
+  check(frame.shown and frame.text.text:find(L.pet_happy_1, 1, true), "test hunger shows the reminder with sample data")
+  combat = true
+  local c1 = #chat
+  noerr(function() SlashCmdList["PETMENTOR"]("test hunger"); SlashCmdList["PETMENTOR"]("test rare") end, "preview in combat")
+  check(#chat == c1 + 2 and chat[#chat]:find(L.test_combat, 1, true), "preview in combat only prints a note")
+  combat = false
+  noerr(function() SlashCmdList["PETMENTOR"]("test"); SlashCmdList["PETMENTOR"]("test nonsense") end, "test without or with a wrong argument")
+
+  -- rare tameable beasts
+  local rare, plain
+  for _, b in ipairs(PM.Data.Beasts) do
+    if not rare and b.rare and S.Teaches(b) then rare = b end
+    if not plain and not b.rare and not b.elite and S.Teaches(b) then plain = b end
+  end
+  check(rare and plain, "test data has a rare and a normal teaching beast")
+  local guids, classes, names, dead = {}, {}, {}, {}
+  local function guid(beast) return "Creature-0-1-1-1-" .. beast.id .. "-0000AAAA" end
+  UnitGUID = function(unit) return guids[unit] end
+  UnitClassification = function(unit) return classes[unit] or "normal" end
+  UnitName = function(unit) return names[unit] or (unit == "pet" and "Rex" or "Unit") end
+  UnitIsDead = function(unit) return dead[unit] or (unit == "pet" and petDead) or false end
+  local rareFrame, rareButton
+
+  guids.target = guid(rare)
+  names.target = PM.BeastName(rare)
+  c0 = #chat
+  sounds = {}
+  PM.DB().ui.rareAlertPos = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 30, y = -40 }
+  fire("PLAYER_TARGET_CHANGED")
+  rareFrame, rareButton = named("PetMentorRareAlert"), named("PetMentorRareAlertButton")
+  local firstPoint = rawget(rareFrame, "pointLog") and rareFrame.pointLog[1]
+  check(firstPoint and firstPoint[1] == "TOPLEFT" and firstPoint[4] == 30 and firstPoint[5] == -40, "saved position is restored when the frame is created")
+  local row = S.BeastRow(rare)
+  check(#chat == c0 + 1 and chat[#chat]:find(PM.BeastName(rare), 1, true) and chat[#chat]:find(row.teaches[1].name, 1, true)
+    and chat[#chat]:find(PM.UI.StatusLabel(row.teaches[1].status), 1, true) and chat[#chat]:find(row.familyName, 1, true),
+    "rare target: chat line with name, family, teaching and status (" .. tostring(chat[#chat]) .. ")")
+  check(#sounds == 1 and sounds[1] == 8959, "rare alert plays the raid warning sound")
+  check(rareFrame and rareFrame.shown and rareButton and rareButton.shown and rareButton.parentArg == UIParent
+    and rareButton.text == L.rare_target, "rare alert frame with a Target button")
+  attrs = alertAttrs(rareButton)
+  check(#attrs == 2 and attrs[1].value == "macro" and attrs[2].value == "/targetexact " .. PM.BeastName(rare), "target macro text (" .. tostring(attrs[2] and attrs[2].value) .. ")")
+  fire("PLAYER_TARGET_CHANGED"); fire("UPDATE_MOUSEOVER_UNIT"); guids.mouseover = guid(rare); fire("UPDATE_MOUSEOVER_UNIT")
+  check(#chat == c0 + 1, "the same rare is announced once")
+  now = now + 599
+  fire("PLAYER_TARGET_CHANGED")
+  check(#chat == c0 + 1, "still silent inside ten minutes")
+  now = now + 2
+  fire("PLAYER_TARGET_CHANGED")
+  check(#chat == c0 + 2, "announced again after ten minutes")
+
+  -- the alert hides on its own, hides in combat and never touches the button in combat
+  runTimers()
+  check(not rareFrame.shown and not rareButton.shown, "rare alert hides after a while")
+  A.ResetRare()
+  fire("PLAYER_TARGET_CHANGED")
+  check(rareFrame.shown and rareButton.shown, "shown again after a reset")
+  fire("PLAYER_REGEN_DISABLED")
+  check(not rareFrame.shown and not rareButton.shown, "rare alert hidden when combat starts")
+
+  -- other units, classification, dead, unknown, players, setting off, non-hunter
+  A.ResetRare()
+  c0 = #chat
+  guids.target = guid(plain)
+  fire("PLAYER_TARGET_CHANGED")
+  check(#chat == c0, "normal beast: ignored")
+  classes.target = "rare"
+  fire("PLAYER_TARGET_CHANGED")
+  check(#chat == c0 + 1, "rare classification alerts for a beast of the data")
+  classes.target = "rareelite"
+  A.ResetRare()
+  fire("PLAYER_TARGET_CHANGED")
+  check(#chat == c0 + 2, "rare elite classification alerts")
+  A.ResetRare()
+  dead.target = true
+  fire("PLAYER_TARGET_CHANGED")
+  check(#chat == c0 + 2, "dead rare: ignored")
+  dead.target = nil
+  guids.target, classes.target = "Creature-0-1-1-1-424242-0000AAAA", "rare"
+  fire("PLAYER_TARGET_CHANGED")
+  guids.target = "Player-1-2"
+  fire("PLAYER_TARGET_CHANGED")
+  guids.target = nil
+  fire("PLAYER_TARGET_CHANGED")
+  check(#chat == c0 + 2, "unknown npc, player and missing guid: ignored")
+  guids["nameplate4"] = guid(rare)
+  classes["nameplate4"] = "normal"
+  fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+  check(#chat == c0 + 3, "a nameplate unit is detected")
+  fire("NAME_PLATE_UNIT_ADDED", nil)
+  A.ResetRare()
+  PM.SetSetting("rareAlert", false)
+  fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+  check(#chat == c0 + 3, "setting off: nothing")
+  PM.SetSetting("rareAlert", true)
+  fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+  check(#chat == c0 + 4, "setting off does not use up the cooldown")
+  A.ResetRare()
+  UnitClass = function() return "Warrior", "WARRIOR" end
+  fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+  check(#chat == c0 + 4, "non-hunter: nothing")
+  UnitClass = savedClass
+
+  -- name sanitising: no line break may start a second macro line
+  A.ResetRare()
+  names.nameplate4 = "Evil\n/run Foo()\r\t Name  "
+  fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+  attrs = alertAttrs(rareButton)
+  last = attrs[#attrs]
+  check(last.name == "macrotext" and last.value == "/targetexact Evil/run Foo() Name" and not last.value:find("[%c]", 14),
+    "target macro strips control characters (" .. tostring(last.value):gsub("%c", "?") .. ")")
+  check(A.MacroName("A\nB") == "AB" and A.MacroName(nil) == "" and A.MacroName("  x ") == "x", "macro name helper")
+  A.ResetRare()
+  names.nameplate4 = "\n\t"
+  attrCount = #ATTR_CALLS
+  fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+  check(#ATTR_CALLS == attrCount and not rareButton.shown, "a name that is empty after sanitising gets no button")
+
+  -- combat: chat and sound only, no frame, no secure button call, and the rare is remembered
+  A.ResetRare()
+  names.nameplate4 = nil
+  rareFrame:Hide()
+  rareButton:Hide()
+  combat = true
+  attrCount, logCount, c0, sounds = #ATTR_CALLS, #SECURE_LOG, #chat, {}
+  fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+  check(#chat == c0 + 1 and #sounds == 1 and not rareFrame.shown and #ATTR_CALLS == attrCount and #SECURE_LOG == logCount,
+    "in combat: chat and sound only")
+  fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+  check(#chat == c0 + 1, "a rare announced in combat is not announced again")
+  combat = false
+  for _, c in ipairs(SECURE_LOG) do check(not c.combat, "alert button method " .. c.method .. " called outside combat") end
+  for _, c in ipairs(ATTR_CALLS) do check(not c.combat, "alert attribute set outside combat") end
+
+  -- the preview shows the alert with sample data
+  noerr(function() SlashCmdList["PETMENTOR"]("test rare") end, "/petmentor test rare")
+  check(rareFrame.shown and rareFrame.title.text == L.rare_title and rareButton.shown, "test rare shows the alert with sample data")
+  check(#ATTR_CALLS > 0 and alertAttrs(rareButton)[#alertAttrs(rareButton)].value:find("^/targetexact %S"), "sample macro targets the sample beast")
+  check(A.Preview("nonsense") == false, "unknown preview kind")
+
+  -- nothing may error when APIs are missing
+  PlaySound, SOUNDKIT, UnitClassification, UnitIsDead, UnitGUID = nil, nil, nil, nil, nil
+  noerr(function()
+    fire("PLAYER_TARGET_CHANGED"); fire("NAME_PLATE_UNIT_ADDED", "nameplate9"); A.PlaySound("hunger"); A.CheckHunger()
+  end, "missing APIs are tolerated")
+end
+
 runSuite("enUS")
 local PMde = runSuite("deDE")
 check(PMde.Search.FindZones("brachland")[1] == "The Barrens", "deDE zone search")
 check(PMde.ZoneName("The Barrens") == "Brachland", "deDE zone display name")
 check(PMde.AbilityName("Claw") == "Klaue", "deDE ability name")
 secureSuite("enUS")
+alertSuite("enUS")
+alertSuite("deDE")
 print(string.format("passed %d, failed %d", passed, failed))
 os.exit(failed == 0 and 0 or 1)

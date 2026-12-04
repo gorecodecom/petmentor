@@ -48,19 +48,7 @@ local function newOverlay(name, width, height, dx, dy)
   overlays[#overlays + 1] = o
 
   function o:Create()
-    local b, template = UI.CreateFrame("Button", self.name, UIParent,
-      { "UIPanelButtonTemplate, SecureActionButtonTemplate", "SecureActionButtonTemplate" })
-    b:SetSize(self.width, self.height)
-    b:SetFrameStrata("DIALOG")
-    b:SetToplevel(true)
-    if template ~= "UIPanelButtonTemplate, SecureActionButtonTemplate" then
-      b:SetNormalFontObject("GameFontNormal")
-      b.bg = UI.Solid(b, "BACKGROUND", 0.15, 0.15, 0.18, 0.9)
-      b.bg:SetAllPoints()
-    end
-    pcall(b.RegisterForClicks, b, "AnyUp", "AnyDown")
-    b:Hide()
-    return b
+    return UI.SecureButton(self.name, self.width, self.height)
   end
 
   -- Places the button over the panel's top left + (dx, dy) using absolute UIParent coordinates of the panel's rect.

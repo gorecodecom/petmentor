@@ -31,7 +31,7 @@ end
 local function help()
   PM.Print(L.help_title)
   for _, line in ipairs({ "help_toggle", "help_zone", "help_ability", "help_here", "help_auto", "help_config",
-    "help_debug", "help_known", "help_mark", "help_unmark", "help_map", "help_minimap", "help_pet", "help_alert", "help_help" }) do
+    "help_debug", "help_known", "help_mark", "help_unmark", "help_map", "help_minimap", "help_pet", "help_alert", "help_test", "help_help" }) do
     print("  " .. L[line])
   end
 end
@@ -143,6 +143,11 @@ function handlers.alert(rest)
   else
     PM.Print(L.help_alert)
   end
+end
+
+function handlers.test(rest)
+  local ok, reason = PM.PetAlerts.Preview(rest:lower())
+  if not ok then PM.Print(reason) end
 end
 
 function handlers.pet()

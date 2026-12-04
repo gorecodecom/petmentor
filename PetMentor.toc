@@ -47,6 +47,7 @@ UI\Tooltip.lua
 UI\MinimapButton.lua
 UI\MainFrame.lua
 UI\ZoneAlert.lua
+UI\PetAlerts.lua
 Debug.lua
 Commands.lua
 Bindings.lua

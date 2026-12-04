@@ -9,7 +9,15 @@ local otab = { checks = {} }
 local OPTION_LABELS = {
   autoMode = "opt_auto", alertChat = "opt_alert_chat", alertFrame = "opt_alert_frame", alertPetOnly = "opt_alert_pet", showAll = "opt_show_all",
   worldMapPins = "opt_worldmap", minimapPins = "opt_minimap", tomtom = "opt_tomtom", petTabOnTrainer = "opt_pet_tab", tooltipHint = "opt_tooltip_hint",
+  hungerAlert = "opt_hunger", hungerContent = "opt_hunger_content", rareAlert = "opt_rare",
 }
+-- Settings fill two columns: the first ROWS rows on the left, the rest (and the minimap button) on the right.
+local ROWS, ROW_H, COLUMN_X = 7, 28, 380
+
+local function slot(index)
+  if index <= ROWS then return 10, -10 - (index - 1) * ROW_H end
+  return COLUMN_X, -10 - (index - ROWS - 1) * ROW_H
+end
 
 local function refresh()
   for key, cb in pairs(otab.checks) do cb:SetChecked(PM.Setting(key)) end
@@ -20,21 +28,19 @@ local function refresh()
 end
 
 local function build(panel)
-  local y = -10
-  for _, key in ipairs(PM.SETTING_ORDER) do
+  for index, key in ipairs(PM.SETTING_ORDER) do
     local cb = UI.Check(panel, L[OPTION_LABELS[key]], function(checked)
       PM.SetSetting(key, checked)
       if key == "showAll" then UI.Refresh() end
     end)
-    cb:SetPoint("TOPLEFT", 10, y)
+    cb:SetPoint("TOPLEFT", slot(index))
     otab.checks[key] = cb
-    y = y - 28
   end
   otab.minimapButton = UI.Check(panel, L.opt_minimap_button, function(checked)
     if PM.MinimapButton then PM.MinimapButton.SetEnabled(checked) end
   end)
-  otab.minimapButton:SetPoint("TOPLEFT", 10, y)
-  y = y - 44
+  otab.minimapButton:SetPoint("TOPLEFT", slot(#PM.SETTING_ORDER + 1))
+  local y = -10 - ROWS * ROW_H - 16
 
   local clearCollected = UI.Button(panel, L.clear_collected, 220, 24, function()
     PM.Collector.Clear()

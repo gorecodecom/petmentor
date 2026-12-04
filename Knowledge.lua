@@ -682,26 +682,23 @@ PM.RegisterEvent("TRAINER_UPDATE", function()
   schedule("beastwindow", 0.3)
 end)
 
-local function scheduleUnlessCombat(source, delay)
-  if not PM.InCombat() then schedule(source, delay) end
-end
-
+-- A rank learned in combat (a tamed beast uses it) is read after combat: schedule() defers these sources then.
 PM.RegisterEvent("UNIT_PET", function(_, unit)
-  if unit == "player" then scheduleUnlessCombat("petbook", 1) end
+  if unit == "player" then schedule("petbook", 1) end
 end)
-PM.RegisterEvent("PET_BAR_UPDATE", function() scheduleUnlessCombat("petbook", 1) end)
+PM.RegisterEvent("PET_BAR_UPDATE", function() schedule("petbook", 1) end)
 PM.RegisterEvent("SPELLS_CHANGED", function()
-  scheduleUnlessCombat("beasttraining", 1)
-  scheduleUnlessCombat("playerbook", 1)
+  schedule("beasttraining", 1)
+  schedule("playerbook", 1)
 end)
 PM.RegisterEvent("LEARNED_SPELL_IN_TAB", function()
-  scheduleUnlessCombat("beasttraining", 1)
-  scheduleUnlessCombat("playerbook", 1)
+  schedule("beasttraining", 1)
+  schedule("playerbook", 1)
 end)
 PM.On("PLAYER_LOGIN", function()
-  scheduleUnlessCombat("beasttraining", 3)
-  scheduleUnlessCombat("petbook", 3)
-  scheduleUnlessCombat("playerbook", 3)
+  schedule("beasttraining", 3)
+  schedule("petbook", 3)
+  schedule("playerbook", 3)
 end)
 
 -- ---------------------------------------------------------------------------------------------------------------

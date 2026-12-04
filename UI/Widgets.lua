@@ -151,6 +151,25 @@ function UI.Button(parent, text, width, height, onClick)
   return b
 end
 
+-- Secure action button, hidden. A protected frame makes every frame it is parented to or anchored to protected, so it is a
+-- child of UIParent; callers never anchor anything to it or it to PetMentor frames, and create, configure, show and hide it
+-- out of combat only.
+function UI.SecureButton(name, width, height)
+  local b, template = UI.CreateFrame("Button", name, UIParent,
+    { "UIPanelButtonTemplate, SecureActionButtonTemplate", "SecureActionButtonTemplate" })
+  b:SetSize(width, height)
+  b:SetFrameStrata("DIALOG")
+  b:SetToplevel(true)
+  if template ~= "UIPanelButtonTemplate, SecureActionButtonTemplate" then
+    b:SetNormalFontObject("GameFontNormal")
+    b.bg = UI.Solid(b, "BACKGROUND", 0.15, 0.15, 0.18, 0.9)
+    b.bg:SetAllPoints()
+  end
+  pcall(b.RegisterForClicks, b, "AnyUp", "AnyDown")
+  b:Hide()
+  return b
+end
+
 -- Check button with a label to its right. Returns the button (:SetChecked / :GetChecked work for both variants).
 function UI.Check(parent, text, onToggle)
   local cb, template = UI.CreateFrame("CheckButton", nil, parent, { "UICheckButtonTemplate", "ChatConfigCheckButtonTemplate" })

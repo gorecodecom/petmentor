@@ -28,8 +28,12 @@ PM.DEFAULTS = {
   minimapPins = true,
   worldMapPins = true,
   tomtom = false,
+  hungerAlert = true,
+  hungerContent = true,
+  rareAlert = true,
 }
-PM.SETTING_ORDER = { "autoMode", "alertChat", "alertFrame", "alertPetOnly", "showAll", "worldMapPins", "minimapPins", "tomtom", "petTabOnTrainer", "tooltipHint" }
+PM.SETTING_ORDER = { "autoMode", "alertChat", "alertFrame", "alertPetOnly", "showAll", "worldMapPins", "minimapPins", "tomtom", "petTabOnTrainer", "tooltipHint",
+  "hungerAlert", "hungerContent", "rareAlert" }
 
 -- Where each SavedVariable came from: "loaded", or "defaulted" when the client handed us nothing usable.
 PM.svStatus = { db = "not checked", char = "not checked" }
@@ -105,6 +109,14 @@ function PM.IsHunter()
   if not UnitClass then return false end
   local ok, _, class = pcall(UnitClass, "player")
   return ok and class == "HUNTER"
+end
+
+-- npc id of a Creature or Vehicle guid, nil for anything else (players, pets, unreadable or secret guids).
+function PM.NpcIdFromGuid(guid)
+  if type(guid) ~= "string" or PM.IsSecret(guid) then return nil end
+  local kind, _, _, _, _, npc = strsplit("-", guid)
+  if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
+  return tonumber(npc)
 end
 
 function PM.FormatTime(ts)

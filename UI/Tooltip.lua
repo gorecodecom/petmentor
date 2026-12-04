@@ -10,12 +10,22 @@ PM.Tooltip = T
 local MAX_LINES = 4
 local NOT_FOR_PET_COLOR = { 0.55, 0.65, 0.85 }
 
--- npc id of a Creature or Vehicle guid, nil for anything else (players, pets, unreadable or secret guids).
-local function npcIdFromGuid(guid)
-  if type(guid) ~= "string" or PM.IsSecret(guid) then return nil end
-  local kind, _, _, _, _, npc = strsplit("-", guid)
-  if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
-  return tonumber(npc)
+-- Taught ranks of a beast as { name, rank, petLevel, label, color } entries (label and color: what the rank means for you
+-- and your pet), plus the beast's row. Empty entries for beasts without known teaching data.
+function T.Entries(beast)
+  local entries = {}
+  if not beast then return entries end
+  local row = PM.Search.BeastRow(beast)
+  if not PM.Search.Teaches(beast) or not row.teaches then return entries, row end
+  local ref = PM.Pet.Reference()
+  for _, t in ipairs(row.teaches) do
+    local label, color = UI.StatusLabel(t.status), UI.StatusColor(t.status)
+    if t.status ~= "known" and ref and not PM.Pet.RankRelevant(t.key, t.rank, ref) then
+      label, color = L.tip_not_pet, NOT_FOR_PET_COLOR
+    end
+    entries[#entries + 1] = { name = t.name, rank = t.rank, petLevel = t.petLevel, label = label, color = color }
+  end
+  return entries, row
 end
 
 -- Lines for the beast with this guid: list of { text, r, g, b }. Empty for non-hunters, when the setting is off, for
@@ -23,23 +33,14 @@ end
 function T.Lines(guid)
   local lines = {}
   if not PM.Setting("tooltipHint") or not PM.IsHunter() then return lines end
-  local npcId = npcIdFromGuid(guid)
-  local beast = npcId and PM.Search.BeastById(npcId)
-  if not beast or not PM.Search.Teaches(beast) then return lines end
-  local row = PM.Search.BeastRow(beast)
-  if not row.teaches then return lines end
-  local ref = PM.Pet.Reference()
-  for i, t in ipairs(row.teaches) do
+  local npcId = PM.NpcIdFromGuid(guid)
+  for _, e in ipairs(T.Entries(npcId and PM.Search.BeastById(npcId))) do
     if #lines >= MAX_LINES then
       lines[#lines + 1] = { "...", 0.6, 0.6, 0.6 }
       break
     end
-    local label, color = UI.StatusLabel(t.status), UI.StatusColor(t.status)
-    if t.status ~= "known" and ref and not PM.Pet.RankRelevant(t.key, t.rank, ref) then
-      label, color = L.tip_not_pet, NOT_FOR_PET_COLOR
-    end
     lines[#lines + 1] = {
-      string.format(L.tip_line, t.name, t.rank, string.format(L.pet_level_n, t.petLevel), label), color[1], color[2], color[3],
+      string.format(L.tip_line, e.name, e.rank, string.format(L.pet_level_n, e.petLevel), e.label), e.color[1], e.color[2], e.color[3],
     }
   end
   return lines
@@ -79,7 +80,7 @@ end
 
 -- Remembers what the game's tooltip says this beast teaches (see PM.Search.ObserveTeaches).
 local function observe(tooltip, guid)
-  local npcId = npcIdFromGuid(guid)
+  local npcId = PM.NpcIdFromGuid(guid)
   local beast = npcId and PM.Search.BeastById(npcId)
   if not beast then return end
   local teaches = T.ReadNative(tooltip, PM.FamilyName(beast.family))

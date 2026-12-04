@@ -288,6 +288,10 @@ function sections.petinfo(add)
       end
     end
   end
+  if PM.PetAlerts and PM.PetAlerts.HungerDebug then
+    local ok, line = pcall(PM.PetAlerts.HungerDebug)
+    if ok then add(line) end
+  end
 end
 
 -- Formats a value for the dump; tables are expanded up to a depth, number lists under "...bilit..." keys get spell names.
