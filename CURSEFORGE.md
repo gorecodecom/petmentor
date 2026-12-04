@@ -55,9 +55,25 @@ Which pet ability ranks can your hunter still learn in this zone, from which bea
 >   happiness, loyalty, training points, diet and a feed button, plus recommended next targets.
 > - **Tooltip hint:** hover a tameable beast to see which ranks it teaches and whether you need them.
 > - **Zone alert:** a chat line when you enter a zone with something new for your current pet.
+> - **Hunger reminder:** when your pet drops to Content or Unhappy, a small window with a one-click Feed button that uses
+>   matching food from your bags (after combat if it happened in combat).
+> - **Rare beast alert:** a chat line, sound and a Target button when a rare tameable beast shows up nearby, with what it
+>   teaches. It only covers tameable beasts, so it does not replace a general rare scanner.
 > - Minimap button, key bindings, English and German.
 >
 > No dependencies; TomTom is optional.
 >
+> Found a bug or have an idea? Please open an issue on GitHub: https://github.com/gorecodecom/petmentor/issues
+>
+> PetMentor is free and open source. If it saves you time, you can buy me a coffee: https://buymeacoffee.com/gorecode
+>
 > Beast and spawn data come from cMaNGOS, pfQuest, QuestieDB, warcraft.wiki.gg, EG Link and the game client tables;
 > see THIRD_PARTY_NOTICES.md in the download. Licence: GPL-3.0.
+
+**Badge bar** (first line of the description, Markdown):
+
+[![Support: donate](https://img.shields.io/badge/support-donate-FF5E5B?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/gorecode)
+[![Source: GitHub](https://img.shields.io/badge/source-github-181717?style=for-the-badge&logo=github)](https://github.com/gorecodecom/petmentor)
+[![Bugs: issues](https://img.shields.io/badge/bugs-issues-1F6FEB?style=for-the-badge)](https://github.com/gorecodecom/petmentor/issues)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3DA639?style=for-the-badge)](https://github.com/gorecodecom/petmentor/blob/main/LICENSE)
+

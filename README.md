@@ -1,5 +1,10 @@
 # PetMentor
 
+[![Support: donate](https://img.shields.io/badge/support-donate-FF5E5B?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/gorecode)
+[![Source: GitHub](https://img.shields.io/badge/source-github-181717?style=for-the-badge&logo=github)](https://github.com/gorecodecom/petmentor)
+[![Bugs: issues](https://img.shields.io/badge/bugs-issues-1F6FEB?style=for-the-badge)](https://github.com/gorecodecom/petmentor/issues)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3DA639?style=for-the-badge)](https://github.com/gorecodecom/petmentor/blob/main/LICENSE)
+
 Version 1.0.0.
 
 A World of Warcraft addon for **hunters** on **WoW Forever** (client 1.60.1, `## Interface: 16001`).
@@ -44,6 +49,7 @@ All commands start with `/petmentor`. Unknown arguments print the help, they nev
 | `/petmentor minimap on\|off` | Show or hide the minimap button |
 | `/petmentor pet` | Open the Pet tab |
 | `/petmentor alert reset` | Show the zone alerts again (forget which were shown) |
+| `/petmentor test hunger\|rare` | Preview the hunger reminder or the rare beast alert with sample data |
 | `/petmentor debug [craft\|pet\|book\|trainer\|learn\|stable\|api\|map]` | Create a debug dump in a copyable window (see below) |
 | `/petmentor help` | Command list |
 
@@ -237,6 +243,34 @@ button that opens the zone. A `*` marks a rank that is only probably new. In com
   is limited: the alerted set of `ability:rank` is remembered per character and zone (`PetMentorCharDB.alertSeen[zone]`) and
   the popup appears again only when the set gained a rank that was not in the stored signature. The learned-state reset
   button and `/petmentor alert reset` clear it. While the learned state is unknown there is no alert, only a one-time hint.
+
+### Pet alerts
+
+Hunters only (`UI/PetAlerts.lua`). Both alerts share one small movable alert window (title, text, close button and an
+optional secure button); each remembers where it was dragged (`PetMentorDB.ui.hungerAlertPos`, `rareAlertPos`).
+
+* **Hunger reminder** (option "Remind me to feed a hungry pet", default on): when the living pet's happiness (happiness power,
+  zones Unhappy below 1/3, Content below 2/3, Happy above) drops to Unhappy, or to Content as well with the option "Also
+  remind when the pet is only content" (default on; Content = normal damage, Happy = +25 %), PetMentor prints a chat line,
+  plays a mild sound and shows the window with the pet's name, mood and the button "Feed: <food> (<count>)". The button is
+  the same secure macro as the Feed button of the Pet tab (`/cast Feed Pet` + `/use <bag> <slot>`) and uses the food picked in
+  the Pet tab, else the best food in the bags. The reminder fires once per drop and is re-armed when the mood is above the
+  threshold again. Feed Pet cannot be used in combat: a drop in combat is only remembered and shown after combat if the pet
+  is still hungry; the window is hidden when combat starts and comes back (without a second chat line) if the pet is still
+  hungry. Without suitable food in the bags the window says so and names the diet instead of showing a button. After a click
+  the window is hidden and checked again 25 seconds later (Feed Pet lasts about 20); a bag change updates count and item.
+  Events: `UNIT_HAPPINESS`, `UNIT_POWER_UPDATE` / `UNIT_POWER_FREQUENT` (pet), `UNIT_PET`, `BAG_UPDATE(_DELAYED)`,
+  `PLAYER_REGEN_ENABLED`; each is feature-detected.
+* **Rare tameable beasts** (option "Alert for rare tameable beasts", default on; nameplates widen the detection range, since
+  without them only target and mouseover are seen): a unit is checked on `NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT` and
+  `PLAYER_TARGET_CHANGED`. Only beasts of the data (tameable ones) count; the beast is rare when the data says so or
+  `UnitClassification` is `rare` / `rareelite`. Dead units are skipped, each npc is announced once per 10 minutes (per
+  session). The chat line names the beast, family, level, rarity and what it teaches with its status for you and your pet; the
+  window adds a "Target" button (secure macro `/targetexact <name>`, control characters are stripped from the name). In combat only
+  chat and sound appear; the window opens out of combat only and closes by itself after 30 seconds.
+
+Both secure buttons follow the Pet tab's rules: children of `UIParent`, never anchored to PetMentor frames, created,
+configured, shown and hidden out of combat only (hidden on `PLAYER_REGEN_DISABLED`).
 
 ## How the learned state is determined (and how sure that is)
 
