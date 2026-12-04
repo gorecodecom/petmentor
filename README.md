@@ -1,9 +1,9 @@
 # PetMentor
 
-[![Support: donate](https://img.shields.io/badge/support-donate-FF5E5B?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/gorecode)
-[![Source: GitHub](https://img.shields.io/badge/source-github-181717?style=for-the-badge&logo=github)](https://github.com/gorecodecom/petmentor)
-[![Bugs: issues](https://img.shields.io/badge/bugs-issues-1F6FEB?style=for-the-badge)](https://github.com/gorecodecom/petmentor/issues)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3DA639?style=for-the-badge)](https://github.com/gorecodecom/petmentor/blob/main/LICENSE)
+[![Support: donate](https://img.shields.io/badge/support-donate-FF5E5B?logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/gorecode)
+[![Source: GitHub](https://img.shields.io/badge/source-github-6E40C9?logo=github)](https://github.com/gorecodecom/petmentor)
+[![Bugs: issues](https://img.shields.io/badge/bugs-issues-1F6FEB)](https://github.com/gorecodecom/petmentor/issues)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3DA639)](https://github.com/gorecodecom/petmentor/blob/main/LICENSE)
 
 Version 1.0.0.
 
@@ -19,6 +19,16 @@ It never silently assumes "not learned": when the learned state could not be rea
 "state unknown".
 
 PetMentor has no runtime dependency on other addons. TomTom is optional.
+
+## Screenshots
+
+| Zone tab | Ability search |
+|---|---|
+| ![Zone tab: beasts of the zone with 3D model, what they teach and spawn map](media/screenshots/01-zone-tab.jpg) | ![Ability search: every beast that teaches each rank](media/screenshots/03-ability-search.jpg) |
+| **Pet tab** | **Learned ranks** |
+| ![Pet tab: pet info, Feed button and ranks to teach](media/screenshots/04-pet-tab-teach.jpg) | ![Learned tab: ranks your hunter knows](media/screenshots/07-learned-tab.jpg) |
+
+More in [`media/screenshots/`](media/screenshots/).
 
 ## Installation
 

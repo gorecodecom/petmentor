@@ -72,8 +72,8 @@ Which pet ability ranks can your hunter still learn in this zone, from which bea
 
 **Badge bar** (first line of the description, Markdown):
 
-[![Support: donate](https://img.shields.io/badge/support-donate-FF5E5B?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/gorecode)
-[![Source: GitHub](https://img.shields.io/badge/source-github-181717?style=for-the-badge&logo=github)](https://github.com/gorecodecom/petmentor)
-[![Bugs: issues](https://img.shields.io/badge/bugs-issues-1F6FEB?style=for-the-badge)](https://github.com/gorecodecom/petmentor/issues)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3DA639?style=for-the-badge)](https://github.com/gorecodecom/petmentor/blob/main/LICENSE)
+[![Support: donate](https://img.shields.io/badge/support-donate-FF5E5B?logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/gorecode)
+[![Source: GitHub](https://img.shields.io/badge/source-github-6E40C9?logo=github)](https://github.com/gorecodecom/petmentor)
+[![Bugs: issues](https://img.shields.io/badge/bugs-issues-1F6FEB)](https://github.com/gorecodecom/petmentor/issues)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3DA639)](https://github.com/gorecodecom/petmentor/blob/main/LICENSE)
 
