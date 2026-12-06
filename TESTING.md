@@ -426,9 +426,19 @@ Voraussetzung: Jäger mit Pet, das nicht auf der höchsten Stufe ist.
 
 ## 31. Lehrtier
 
-- [ ] Wildtier mit einem Rang zähmen, den Du noch nicht gelernt hast: Pet-Reiter zeigt oben die Zeile "Lehrtier: Dein Pet kennt <Fähigkeit> <Rang>, ...", im Chat genau eine Zeile "Lehrtier: ...".
+- [ ] Wildtier mit einem Rang zähmen, den Du noch nicht gelernt hast: Pet-Reiter zeigt oben zwei Zeilen, grün "Lehrtier - noch nicht gelernt: <Fähigkeit> <Rang>" und grau "Kämpfe mit ihm, ...", im Chat genau eine Zeile "Lehrtier: ...".
 - [ ] Pet wegschicken und wieder rufen / Gefecht verlassen: keine zweite Chatzeile für dasselbe Pet in der Sitzung (nach `/reload` ist eine neue Zeile erlaubt).
-- [ ] Mit dem Pet kämpfen, bis der Rang gelernt ist (Beast-Training-Fenster einmal öffnen oder "Rescan" im Optionen-Reiter): Chatzeile "Alles gelernt, was <Pet> Dir beibringen kann. ..." genau einmal, leiser Ton; die Hinweiszeile im Pet-Reiter verschwindet.
+- [ ] Mit dem Pet kämpfen, bis der Rang gelernt ist (die Meldung sollte von selbst kommen; sonst Beast-Training-Fenster einmal öffnen oder "Neu einlesen"): Chatzeile "Alles gelernt, was <Pet> Dir beibringen kann. ..." genau einmal, leiser Ton; die Hinweiszeile im Pet-Reiter verschwindet.
 - [ ] Haupt-Pet (kennt nur gelernte Ränge) rufen: weder Zeile noch Chatausgabe.
 - [ ] Lernstand unbekannt (Optionen > Lernstand zurücksetzen, nichts gelesen): keine Lehrtier-Meldung.
 - [ ] Option "Lehrtier-Hinweise" aus: keine Chatzeilen und keine Hinweiszeile im Pet-Reiter.
+
+## 32. Beste Zonen
+
+- [ ] Pet-Reiter mit aktivem Pet: Abschnitt "[-] Beste Zonen (N)" direkt unter "Empfohlen", höchstens 3 Zonen, keine Dungeons.
+- [ ] Zeile 1 "<Zone> - N neue Ränge" (bei 1: "1 neuer Rang"), Zeile 2 die Fähigkeiten mit Rang; Ränge über der Pet-Stufe gelb.
+- [ ] Gleiche Rangzahl: aktuelle Zone zuerst, dann Zonen auf demselben Kontinent, dann der Rest (z. B. im Brachland Ashenvale vor
+  Alterac und Vorgebirge des Hügellands).
+- [ ] Klick auf eine Zone öffnet den Zonen-Reiter mit dieser Zone.
+- [ ] Abschnitt einklappen, Fenster schließen und öffnen: bleibt eingeklappt.
+- [ ] Alles gelernt oder kein passendes Wildtier: Abschnitt fehlt ganz.

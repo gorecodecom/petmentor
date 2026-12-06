@@ -53,6 +53,9 @@ Which pet ability ranks can your hunter still learn in this zone, from which bea
 > - **Ability search:** search abilities or beasts; see every beast that teaches a rank, by zone.
 > - **Pet tab:** a clean Beast Training list with only what your pet can still learn, marks what to train, XP,
 >   happiness, loyalty, training points, diet and a feed button, plus recommended next targets.
+> - **Best zones:** the up to three zones where your current pet can get the most new ranks right now, one click away.
+> - **Teacher pet:** when your pet carries a rank you have not learned yet, PetMentor tells you to fight with it, and
+>   says so once everything it can teach you is learned.
 > - **Tooltip hint:** hover a tameable beast to see which ranks it teaches and whether you need them.
 > - **Zone alert:** a chat line when you enter a zone with something new for your current pet.
 > - **Hunger reminder:** when your pet drops to Content or Unhappy, a small window with a one-click Feed button that uses
