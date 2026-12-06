@@ -159,6 +159,46 @@ function P.RankRelevant(key, rank, ref)
   return rank > ((ref.known and ref.known[key]) or 0)
 end
 
+-- Wild ranks the active pet's spellbook carries that the hunter has not learned (hunter status new or maybe_new):
+-- { { key, name, rank }, ... } sorted by name and rank. The second result is false when this cannot be judged (no pet,
+-- not a hunter, spellbook unreadable, learned state unknown): the list is empty then, and "empty" does not mean "done".
+function P.TeacherRanks()
+  local list = {}
+  if not PM.IsHunter() or not P.HasPet() or not K.HasState() or not K.PetKnownRanks() then return list, false end
+  local book = K.ScanPetBook()
+  if not book then return list, false end
+  local judged = false
+  for key, set in pairs(book) do
+    local ab = PM.Data.Abilities and PM.Data.Abilities[key]
+    if ab and ab.kind == "wild" then
+      for rank in pairs(set) do
+        local status = K.HunterStatus(key, rank)
+        if status ~= "unknown_state" then judged = true end
+        if status == "new" or status == "maybe_new" then
+          list[#list + 1] = { key = key, name = PM.AbilityName(key), rank = rank }
+        end
+      end
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.name ~= b.name then return a.name < b.name end
+    return a.rank < b.rank
+  end)
+  return list, judged
+end
+
+-- Hint sentence for a teacher list.
+-- "Claw 5, Bite 3" for a teacher list.
+function P.TeacherRankList(list)
+  local parts = {}
+  for _, t in ipairs(list) do parts[#parts + 1] = string.format("%s %d", t.name, t.rank) end
+  return table.concat(parts, ", ")
+end
+
+function P.TeacherText(list)
+  return string.format(#list == 1 and L.teacher_hint or L.teacher_hint_many, P.TeacherRankList(list))
+end
+
 -- { familyKey, known = { [key] = rank }, live, name } of the active pet; without a pet the last remembered one; nil when
 -- there is none.
 function P.Reference()

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+- Pet tab: new collapsible "Best zones (N)" section after "Recommended" with the up to 3 zones where the most new ranks for
+  the current pet can be learned right now, listing the abilities and ranks; clicking a zone opens it in the Zone tab.
+- Teacher pet hints (option "Teacher pet hints", default on): when the active pet carries a rank you have not learned yet, the
+  Pet tab shows a hint on top and chat names the ranks once per pet; once everything is learned, chat says the pet can be
+  released and your main pet taken out of the stable.
+- Feed buttons (Pet tab and hunger reminder) keep long food names on one line inside the button, cut with "...";
+  hovering shows the full name.
+- TOC carries the CurseForge project ID so the CurseForge app matches installs to the project.
+
 ## 1.0.0
 
 First public release for WoW Forever (client 1.60.1).

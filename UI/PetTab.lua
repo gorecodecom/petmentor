@@ -104,7 +104,7 @@ local function configureFeed(b)
     b.pmMacro = macro
     b:SetAttribute("type", "macro")
     b:SetAttribute("macrotext", macro)
-    b:SetText(string.format(L.food_feed, item.name))
+    UI.SetButtonLabel(b, string.format(L.food_feed, item.name))
   end
 end
 
@@ -276,6 +276,11 @@ local function buildEntries(data)
   local entries = {}
   local info = data.info
 
+  if data.teacher and #data.teacher > 0 then
+    entries[#entries + 1] = { kind = "text", text = UI.Hex(UI.COLOR.new) .. string.format(L.teacher_tab, P.TeacherRankList(data.teacher)) .. "|r" }
+    entries[#entries + 1] = { kind = "text", text = UI.Hex(UI.COLOR.grey) .. L.teacher_tab_tip .. "|r" }
+  end
+
   -- Teach: every rank the hunter knows and the pet could get, with its state inline
   local teach = {}
   for _, row in ipairs(data.teach) do
@@ -324,6 +329,15 @@ local function buildEntries(data)
   entries[#entries + 1] = sectionHeader("recommend", #recs, "pet_sec_recommend", UI.COLOR.new)
   if not isCollapsed("recommend") then
     for _, rec in ipairs(recs) do entries[#entries + 1] = { kind = "recommend", rec = rec } end
+  end
+
+  -- Best zones: where the most new ranks for this pet can be had
+  local zones = data.bestZones or {}
+  if #zones > 0 then
+    entries[#entries + 1] = sectionHeader("bestzones", #zones, "pet_sec_bestzones", UI.COLOR.new)
+    if not isCollapsed("bestzones") then
+      for _, zone in ipairs(zones) do entries[#entries + 1] = { kind = "bestzone", zone = zone } end
+    end
   end
 
   -- Food
@@ -407,6 +421,8 @@ local function buildRow(row)
       UI.Refresh()
     elseif data.kind == "recommend" then
       UI.ShowBeast(data.rec.beast)
+    elseif data.kind == "bestzone" then
+      UI.ShowZone(data.zone.zoneKey)
     elseif data.kind == "food" then
       ptab.feedSel = data.item.itemID
       UI.Refresh()
@@ -474,6 +490,25 @@ local function initRecommendRow(row, data)
   row.find:Show()
 end
 
+local function initBestZoneRow(row, data)
+  local zone = data.zone
+  local parts = {}
+  for _, item in ipairs(zone.items) do
+    local text = string.format("%s %d", item.name, item.rank)
+    parts[#parts + 1] = item.stretch and (UI.Hex(UI.COLOR.unknown_state) .. text .. "|r") or text
+  end
+  row.teach:Hide()
+  row.icon:SetIcon(zone.items[1].icon)
+  row.icon:SetTint(UI.COLOR.new)
+  row.name:SetText(string.format("%s - %s", zone.zoneName,
+    string.format(zone.count == 1 and L.bestzone_count_one or L.bestzone_count, zone.count)))
+  UI.SetColor(row.name, UI.COLOR.normal)
+  row.cost:SetText("")
+  row.level:SetText("")
+  row.sub:SetWidth(600)
+  row.sub:SetText(table.concat(parts, ", "))
+end
+
 local function initRow(row, data)
   local isHeader = data.kind == "header" or data.kind == "text" or data.kind == "learnmore"
   row.sel:SetShown(data.kind == "food" and ptab.food and ptab.food.selected == data.item or false)
@@ -510,6 +545,10 @@ local function initRow(row, data)
     initRecommendRow(row, data)
     return
   end
+  if data.kind == "bestzone" then
+    initBestZoneRow(row, data)
+    return
+  end
   if data.kind == "food" then
     local item = data.item
     row.teach:Hide()
@@ -542,11 +581,13 @@ end
 local function refresh()
   local data = P.TeachList({ otherFamilies = uiFlag("petOtherFamilies") })
   data.learn = P.LearnList(data.info, { otherFamilies = uiFlag("petOtherFamilies") })
+  if PM.Setting("teacherHint") then data.teacher = P.TeacherRanks() end
   if data.info.exists then
     local ref = P.Reference()
     local playerLevel = UnitLevel and UnitLevel("player") or nil
     if PM.IsSecret(playerLevel) or type(playerLevel) ~= "number" then playerLevel = nil end
     data.recs = PM.Search.Recommendations(ref, PM.Search.CurrentZone(), { petLevel = data.info.level, playerLevel = playerLevel })
+    data.bestZones = PM.Search.BestZones(ref, { petLevel = data.info.level, playerLevel = playerLevel })
   end
   ptab.data = data
   ptab.food = data.info.exists and P.FoodList(data.info, ptab.feedSel) or nil

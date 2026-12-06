@@ -67,7 +67,7 @@ local function resetEnv(locale)
   UnitLevel = function() return 40 end
   C_Timer = { After = function(sec, fn) timers[#timers + 1] = fn end }
   GetBuildInfo = function() return "1.60.1", "70959", "Nov 18 2026", 16001 end
-  GetAddOnMetadata = function() return "1.0.0" end
+  GetAddOnMetadata = function() return "1.1.0" end
 end
 
 local function loadAddon()
@@ -455,6 +455,127 @@ local function featureSuite(PM)
   for _, r in ipairs(pk) do if r.key == "Claw" then hasClaw = true end end
   check(not hasClaw, "recommendations: a rank the pet already knows is not recommended")
   check(#S.Recommendations(nil, "Elwynn Forest", opts) == 0, "recommendations: no pet reference, no recommendations")
+  -- best zones
+  local function zoneByKey(list, key)
+    for _, z in ipairs(list) do if z.zoneKey == key then return z end end
+  end
+  local bzRef = { familyKey = "Cat", known = {} }
+  local bzOpts = { petLevel = 10, playerLevel = 40, limit = 500 }
+  local zones = S.BestZones(bzRef, bzOpts)
+  check(#zones > 0, "best zones exist (" .. #zones .. ")")
+  local zonesSorted, itemsOk, oneEachZone, noDungeon = true, true, true, true
+  for i, z in ipairs(zones) do
+    local prev = zones[i - 1]
+    if prev and (prev.count < z.count or (prev.count == z.count and prev.diff > z.diff)
+        or (prev.count == z.count and prev.diff == z.diff and prev.zoneName > z.zoneName)) then zonesSorted = false end
+    if z.count ~= #z.items or z.count < 1 or z.zoneName ~= PM.ZoneName(z.zoneKey) then itemsOk = false end
+    if S.ZoneEntry(z.zoneKey) and S.ZoneEntry(z.zoneKey).dungeon then noDungeon = false end
+    local seen = {}
+    for j, item in ipairs(z.items) do
+      if seen[item.key] then oneEachZone = false end
+      seen[item.key] = true
+      if j > 1 and z.items[j - 1].name > item.name then itemsOk = false end
+      local ab = PM.Data.Abilities[item.key]
+      if not (P.RankRelevant(item.key, item.rank, bzRef) and ab.ranks[item.rank].level <= 15
+          and item.stretch == (ab.ranks[item.rank].level > 10)) then itemsOk = false end
+    end
+  end
+  check(zonesSorted, "best zones: sorted by count, level distance, name")
+  check(itemsOk, "best zones: items sorted by name, relevant for the pet, within the level window, stretch flag")
+  check(oneEachZone, "best zones: one entry per ability per zone")
+  check(noDungeon, "best zones: dungeon zones are excluded")
+  local expectedDungeon
+  for _, key in ipairs(S.AllZones()) do
+    if S.ZoneEntry(key).dungeon then expectedDungeon = key break end
+  end
+  check(expectedDungeon and not zoneByKey(zones, expectedDungeon), "best zones: a dungeon zone of the data is absent")
+  -- highest rank per ability per zone, recomputed from the teacher index
+  local highestOk = true
+  for _, z in ipairs(zones) do
+    for _, item in ipairs(z.items) do
+      local ab = PM.Data.Abilities[item.key]
+      for rank = item.rank + 1, #ab.ranks do
+        local st = K.Status(item.key, rank)
+        if (st == "new" or st == "maybe_new") and P.RankRelevant(item.key, rank, bzRef) and ab.ranks[rank].level <= 15 then
+          for _, b in ipairs(S.TeachersOf(item.key, rank)) do
+            if (b.minLevel or 0) <= 40 then
+              for _, bz in ipairs(b.zones or {}) do if bz == z.zoneKey then highestOk = false end end
+            end
+          end
+        end
+      end
+    end
+  end
+  check(highestOk, "best zones: only the highest teachable rank of an ability counts in a zone")
+  local lowPlayer = S.BestZones(bzRef, { petLevel = 10, playerLevel = 1, limit = 500 })
+  local tameableOnly = true
+  for _, z in ipairs(lowPlayer) do
+    for _, item in ipairs(z.items) do
+      local ok = false
+      for _, b in ipairs(S.TeachersOf(item.key, item.rank)) do
+        if (b.minLevel or 0) <= 1 then
+          for _, bz in ipairs(b.zones or {}) do if bz == z.zoneKey then ok = true end end
+        end
+      end
+      if not ok then tameableOnly = false end
+    end
+  end
+  check(tameableOnly and #lowPlayer <= #zones, "best zones: beasts above the player's level are excluded")
+  local fewer = S.BestZones(bzRef, { petLevel = 1, playerLevel = 40, limit = 500 })
+  local wideZones = S.BestZones(bzRef, { petLevel = 40, playerLevel = 40, limit = 500 })
+  local fewerCount, wideCount = 0, 0
+  for _, z in ipairs(fewer) do fewerCount = fewerCount + z.count end
+  for _, z in ipairs(wideZones) do wideCount = wideCount + z.count end
+  check(wideCount > fewerCount, "best zones: the pet level window limits the ranks")
+  local noCat = S.BestZones({ familyKey = "Cat", known = { Claw = 2 } }, bzOpts)
+  local clawLeft = false
+  for _, z in ipairs(noCat) do
+    for _, item in ipairs(z.items) do if item.key == "Claw" and item.rank <= 2 then clawLeft = true end end
+  end
+  check(not clawLeft, "best zones: ranks the pet already knows are not counted")
+  local limitedZones = S.BestZones(bzRef, { petLevel = 10, playerLevel = 40, limit = 2 })
+  check(#limitedZones == 2 and limitedZones[1].zoneKey == zones[1].zoneKey and limitedZones[2].zoneKey == zones[2].zoneKey,
+    "best zones: limit keeps the best zones")
+  check(#S.BestZones(bzRef, { petLevel = 40, playerLevel = 60 }) == 3, "best zones: default limit is three")
+  check(#S.BestZones(nil, bzOpts) == 0, "best zones: no pet reference, no zones")
+
+  -- teacher pet: the pet carries ranks the hunter has not learned
+  local savedKnown = PetMentorCharDB.known
+  petSpells = { { name = "Klaue", subName = "Rang 3", itemType = 1, spellID = 1 } }
+  local teacher, judged = P.TeacherRanks()
+  check(judged and #teacher == 1 and teacher[1].key == "Claw" and teacher[1].rank == 3 and teacher[1].name == PM.AbilityName("Claw"),
+    "teacher pet: a rank the hunter has not learned is listed")
+  petSpells = { { name = "Klaue", subName = "Rang 1", itemType = 1, spellID = 1 } }
+  teacher, judged = P.TeacherRanks()
+  check(judged and #teacher == 0, "teacher pet: a rank the hunter knows is not listed")
+  petSpells = { { name = "Klaue", subName = "Rang 3", itemType = 1, spellID = 1 }, { name = "Beißen", subName = "Rang 4", itemType = 1, spellID = 2 } }
+  teacher = P.TeacherRanks()
+  check(#teacher == 2 and teacher[1].name <= teacher[2].name, "teacher pet: several ranks, sorted by name")
+  check(P.TeacherText(teacher):find(teacher[1].name .. " " .. teacher[1].rank .. ", " .. teacher[2].name, 1, true)
+    and P.TeacherText(teacher):find(PM.L.teacher_hint_many:match("^[^%%]+"), 1, true), "teacher pet: ranks joined by comma")
+  petSpells = { { name = "Knurren", subName = "Rang 3", itemType = 1, spellID = 1 } }
+  teacher = P.TeacherRanks()
+  check(#teacher == 0, "teacher pet: trainer abilities are ignored")
+  petSpells = { { name = "Klaue", subName = "Rang 3", itemType = 1, spellID = 1 } }
+  PetMentorCharDB.known = {}
+  teacher, judged = P.TeacherRanks()
+  check(#teacher == 0 and not judged, "teacher pet: unknown learned state never triggers")
+  PetMentorCharDB.known = { petbook = { at = 1, ranks = { Claw = { [3] = true } }, cover = {} } }
+  teacher, judged = P.TeacherRanks()
+  check(#teacher == 0 and not judged, "teacher pet: the pet book alone is no learned state")
+  PetMentorCharDB.known = { craft = { at = 1, ranks = { Claw = { [1] = true } }, cover = { wild = "complete" } },
+    petbook = { at = 1, ranks = { Claw = { [3] = true } }, cover = {} } }
+  teacher = P.TeacherRanks()
+  check(#teacher == 1, "teacher pet: a stored pet book record does not make the rank learned")
+  PetMentorCharDB.known = savedKnown
+  petOut = false
+  teacher, judged = P.TeacherRanks()
+  check(#teacher == 0 and not judged, "teacher pet: no pet, no list")
+  petOut = true
+  petSpells = {}
+  teacher, judged = P.TeacherRanks()
+  check(#teacher == 0 and not judged, "teacher pet: unreadable pet book is not a verdict")
+
   K.SetManual("Bite", 1, true)
   PetMentorCharDB.known = {}
   check(#S.Recommendations({ familyKey = "Cat", known = {} }, "Elwynn Forest", opts) >= 0, "recommendations without learned state do not error")
@@ -1046,7 +1167,40 @@ local function secureSuite(locale)
     "sections: teach, learn, recommended, food (no separate not-possible group)")
   local order = {}
   for _, e in ipairs(entriesOf("header")) do order[#order + 1] = e.section end
-  check(table.concat(order, ",", 1, 4) == "teach,learn,recommend,food", "recommended section sits right after still-to-learn")
+  check(table.concat(order, ",", 1, 5) == "teach,learn,recommend,bestzones,food",
+    "recommended section sits right after still-to-learn, best zones right after recommended")
+  local bzRow = rowFor(function(d) return d.kind == "bestzone" end)
+  check(bzRow and bzRow.name.text:find(bzRow.pmData.zone.zoneName, 1, true) and bzRow.sub.text ~= "",
+    "best zone rows show the zone and the ability list")
+  local bzZone = bzRow.pmData.zone.zoneKey
+  bzRow.scripts.OnClick(bzRow)
+  check(UI.state.tab == "zone" and UI.state.zone == bzZone, "best zone click opens the zone in the Zone tab")
+  UI.Open("pet")
+  local bzHeader = rowFor(function(d) return d.kind == "header" and d.section == "bestzones" end)
+  bzHeader.scripts.OnClick(bzHeader)
+  check(#entriesOf("bestzone") == 0 and PM.DB().ui.petCollapsed.bestzones == true, "best zones section collapses and persists")
+  bzHeader = rowFor(function(d) return d.kind == "header" and d.section == "bestzones" end)
+  bzHeader.scripts.OnClick(bzHeader)
+  check(#entriesOf("bestzone") > 0, "best zones section expands again")
+  -- teacher pet hint on top of the list
+  check(#entriesOf("text") == 0 or entriesOf("text")[1].text:find(PM.L.teacher_tab:gsub("%%s.*", ""), 1, true) == nil,
+    "no teacher hint while the pet carries nothing unlearned")
+  local savedBook, savedKnown, savedEnum = C_SpellBook, PM.CharDB().known.craft, Enum
+  Enum = { SpellBookSpellBank = { Pet = 1, Player = 0 }, SpellBookItemType = { FutureSpell = 9 } }
+  local teachSpells = { { name = "Klaue", subName = "Rang 3", itemType = 1, spellID = 1 } }
+  C_SpellBook = { HasPetSpells = function() return #teachSpells end, GetSpellBookItemInfo = function(i) return teachSpells[i] end }
+  PM.CharDB().known.craft = { at = 1, ranks = { Claw = { [1] = true } }, cover = { wild = "complete" } }
+  UI.Refresh()
+  check(pt.entries[1].kind == "text" and pt.entries[1].text:find(PM.AbilityName("Claw") .. " 3", 1, true)
+    and pt.entries[1].text:find(PM.L.teacher_tab:gsub("%%s.*", ""), 1, true), "pet tab: teacher hint is the first entry")
+  check(pt.entries[2].kind == "text" and pt.entries[2].text:find(PM.L.teacher_tab_tip, 1, true),
+    "pet tab: teacher hint has its short instruction line below")
+  PM.SetSetting("teacherHint", false)
+  UI.Refresh()
+  check(pt.entries[1].kind == "header", "pet tab: teacher hint hidden when the option is off")
+  PM.SetSetting("teacherHint", true)
+  C_SpellBook, PM.CharDB().known.craft, Enum = savedBook, savedKnown, savedEnum
+  UI.Refresh()
   local recRow = rowFor(function(d) return d.kind == "recommend" end)
   check(recRow and recRow.pmData.rec.beast and recRow.find.shown == true, "recommendation rows with a locations button")
   local recData = recRow.pmData.rec
@@ -1881,7 +2035,7 @@ local function runSuite(locale)
   end
   for key in pairs(PM.Locales.enUS) do check(PM.Locales.deDE[key] ~= nil, "deDE has " .. key) end
   local toc = io.open(ROOT .. "PetMentor.toc"):read("*a")
-  check(toc:find("## Version: 1.0.0", 1, true) and PM.version == "1.0.0", "version 1.0.0")
+  check(toc:find("## Version: 1.1.0", 1, true) and PM.version == "1.1.0", "version 1.1.0")
   check(toc:find("AddonCompartmentFunc: PetMentor_OnAddonCompartmentClick", 1, true) and type(PetMentor_OnAddonCompartmentClick) == "function", "addon compartment func")
   local listed = {}
   for line in toc:gmatch("[^\r\n]+") do
@@ -1960,13 +2114,14 @@ local function alertSuite(locale)
   local function power() fire("UNIT_POWER_FREQUENT", "pet") end
   local function setMood(value) mood = value; power() end
 
-  check(PM.DEFAULTS.hungerAlert == true and PM.DEFAULTS.hungerContent == true and PM.DEFAULTS.rareAlert == true, "pet alert settings default on")
-  for _, key in ipairs({ "hungerAlert", "hungerContent", "rareAlert" }) do
+  check(PM.DEFAULTS.hungerAlert == true and PM.DEFAULTS.hungerContent == true and PM.DEFAULTS.rareAlert == true
+    and PM.DEFAULTS.teacherHint == true, "pet alert settings default on")
+  for _, key in ipairs({ "hungerAlert", "hungerContent", "rareAlert", "teacherHint" }) do
     local listed = false
     for _, k in ipairs(PM.SETTING_ORDER) do if k == key then listed = true end end
     check(listed, "setting listed in the options: " .. key)
   end
-  for _, key in ipairs({ "opt_hunger", "opt_hunger_content", "opt_rare" }) do
+  for _, key in ipairs({ "opt_hunger", "opt_hunger_content", "opt_rare", "opt_teacher", "teacher_hint", "teacher_hint_many", "teacher_done", "teacher_tab", "teacher_tab_tip" }) do
     check(PM.Locales.enUS[key] and PM.Locales.deDE[key], "option label in both locales: " .. key)
   end
   check(PM.NpcIdFromGuid("Creature-0-1-1-1-118-0000AAAA") == 118 and PM.NpcIdFromGuid("Vehicle-0-1-1-1-77-0") == 77
@@ -2084,6 +2239,7 @@ local function alertSuite(locale)
   bagCount = 3
   fire("BAG_UPDATE_DELAYED"); runTimers()
   check(button.shown and button.text == string.format(L.hunger_feed_button, "Wolfsfleisch", 3), "food back: button returns")
+  check(button.pmFullText == button.text, "feed button keeps the full label for the truncation tooltip")
 
   -- no food at the moment of the drop: chat names the diet, no button write
   setMood(90)
@@ -2331,6 +2487,52 @@ local function alertSuite(locale)
   check(rareFrame.shown and rareFrame.title.text == L.rare_title and rareButton.shown, "test rare shows the alert with sample data")
   check(#ATTR_CALLS > 0 and alertAttrs(rareButton)[#alertAttrs(rareButton)].value:find("^/targetexact %S"), "sample macro targets the sample beast")
   check(A.Preview("nonsense") == false, "unknown preview kind")
+
+  -- teacher pet: one chat line per pet, one line when everything is learned
+  Enum = { SpellBookSpellBank = { Pet = 1, Player = 0 }, SpellBookItemType = { FutureSpell = 9 }, UIMapType = { Zone = 3 } }
+  local teachSpells = { { name = "Klaue", subName = "Rang 3", itemType = 1, spellID = 1 } }
+  C_SpellBook = { HasPetSpells = function() return #teachSpells end, GetSpellBookItemInfo = function(i) return teachSpells[i] end }
+  C_Spell = { GetSpellSubtext = function() return nil end }
+  PetMentorCharDB.known = { craft = { at = 1, ranks = { Claw = { [1] = true } }, cover = { wild = "complete" } } }
+  petOut = true
+  PM.SetSetting("hungerAlert", false)
+  local teachGuid = "Pet-0-1-1-1-3619-0100000010"
+  UnitGUID = function(unit) return unit == "pet" and teachGuid or nil end
+  sounds = {}
+  PlaySound = function(id) sounds[#sounds + 1] = id end
+  c0 = #chat
+  fire("UNIT_PET", "player")
+  check(#chat == c0 + 1 and chat[#chat]:find(L.teacher_hint:gsub("%%s.*", ""), 1, true) and chat[#chat]:find(PM.AbilityName("Claw") .. " 3", 1, true),
+    "teacher pet: one chat line when the pet becomes active")
+  runTimers()
+  fire("UNIT_PET", "player")
+  check(#chat == c0 + 1, "teacher pet: not repeated for the same pet")
+  teachGuid = "Pet-0-1-1-1-3619-0100000011"
+  fire("UNIT_PET", "player")
+  check(#chat == c0 + 2, "teacher pet: another pet gets its own line")
+  teachGuid = "Pet-0-1-1-1-3619-0100000010"
+  fire("UNIT_PET", "player")
+  check(#chat == c0 + 2, "teacher pet: a pet announced earlier is not announced again")
+  local completion = string.format(L.teacher_done, "Rex")
+  PetMentorCharDB.known.craft.ranks.Claw[3] = true
+  sounds = {}
+  PM.Fire("KNOWLEDGE_CHANGED", "craft")
+  check(#chat == c0 + 3 and chat[#chat]:find(completion, 1, true) and #sounds == 1, "teacher pet: completion line and sound after learning")
+  PM.Fire("KNOWLEDGE_CHANGED", "craft")
+  check(#chat == c0 + 3, "teacher pet: completion only once")
+  teachGuid = "Pet-0-1-1-1-3619-0100000012"
+  PM.Fire("KNOWLEDGE_CHANGED", "craft")
+  check(#chat == c0 + 3, "teacher pet: a pet that never was a teacher gets no completion line")
+  PM.SetSetting("teacherHint", false)
+  PetMentorCharDB.known.craft.ranks.Claw[3] = nil
+  teachGuid = "Pet-0-1-1-1-3619-0100000013"
+  fire("UNIT_PET", "player")
+  PetMentorCharDB.known.craft.ranks.Claw[3] = true
+  PM.Fire("KNOWLEDGE_CHANGED", "craft")
+  check(#chat == c0 + 3, "teacher pet: option off, no lines")
+  PM.SetSetting("teacherHint", true)
+  PetMentorCharDB.known = {}
+  C_SpellBook = nil
 
   -- nothing may error when APIs are missing
   PlaySound, SOUNDKIT, UnitClassification, UnitIsDead, UnitGUID = nil, nil, nil, nil, nil

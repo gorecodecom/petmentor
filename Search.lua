@@ -822,6 +822,76 @@ function S.Recommendations(petRef, zoneKey, opts)
   return list
 end
 
+-- The zones where the most abilities can gain a new rank for the pet right now. Candidate ranks are filtered like in
+-- S.Recommendations; per zone and ability only the highest rank taught there by a tameable beast counts. Dungeon zones are
+-- skipped. Sorted by count, then mean level distance of the chosen beasts to the player, then zone name.
+-- opts: petLevel, playerLevel, levelSlack (5), limit (3).
+-- Returns list of { zoneKey, zoneName, count, items = { { key, name, icon, rank, stretch }, ... } } with items sorted by name.
+function S.BestZones(petRef, opts)
+  opts = opts or {}
+  if not petRef then return {} end
+  local limit = opts.limit or 3
+  local slack = opts.levelSlack or 5
+  local petLevel = opts.petLevel
+  local level = opts.playerLevel or playerLevel()
+  local zones = {}
+  for key, ab in pairs(PM.Data.Abilities or {}) do
+    if ab.kind == "wild" then
+      local claimed = {}
+      for rank = #ab.ranks, PM.Knowledge.MaxRank(key) + 1, -1 do
+        local status = PM.Knowledge.Status(key, rank)
+        local need = ab.ranks[rank].level
+        if (status == "new" or status == "maybe_new") and PM.Pet.RankRelevant(key, rank, petRef)
+            and (not petLevel or need <= petLevel + slack) then
+          for _, beast in ipairs(S.TeachersOf(key, rank)) do
+            if not (level and beast.minLevel and beast.minLevel > level) then
+              local mid = ((beast.minLevel or 0) + (beast.maxLevel or beast.minLevel or 0)) / 2
+              local diff = level and math.abs(mid - level) or 0
+              for _, z in ipairs(beast.zones or {}) do
+                local ze = S.ZoneEntry(z)
+                if not (ze and ze.dungeon) then
+                  local zone = zones[z]
+                  if not zone then
+                    zone = { zoneKey = z, zoneName = PM.ZoneName(z), count = 0, items = {} }
+                    zones[z] = zone
+                  end
+                  local item = claimed[z]
+                  if not item then
+                    item = {
+                      key = key, name = PM.AbilityName(key), icon = ab.icon, rank = rank,
+                      stretch = petLevel ~= nil and need > petLevel, diff = diff,
+                    }
+                    claimed[z] = item
+                    zone.items[#zone.items + 1] = item
+                    zone.count = zone.count + 1
+                  elseif item.rank == rank and diff < item.diff then
+                    item.diff = diff
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  local list = {}
+  for _, zone in pairs(zones) do
+    local sum = 0
+    for _, item in ipairs(zone.items) do sum = sum + item.diff end
+    zone.diff = sum / zone.count
+    table.sort(zone.items, function(a, b) return a.name < b.name end)
+    list[#list + 1] = zone
+  end
+  table.sort(list, function(a, b)
+    if a.count ~= b.count then return a.count > b.count end
+    if a.diff ~= b.diff then return a.diff < b.diff end
+    return a.zoneName < b.zoneName
+  end)
+  for i = #list, limit + 1, -1 do list[i] = nil end
+  return list
+end
+
 function S.MaxRank(key)
   local ab = PM.Data.Abilities and PM.Data.Abilities[key]
   return ab and #ab.ranks or 0

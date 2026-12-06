@@ -26,7 +26,7 @@ Not shipped in the release zip. Steps marked **(you)** need your CurseForge acco
    for automated uploads later).
 4. Build: `tools/package.sh`.
 5. **(you)** "Upload File": the zip, release type "Release", game version **1.60.1** (Forever), display name
-   `PetMentor 1.0.0`, changelog from `CHANGELOG.md`.
+   `PetMentor-<version>.zip` (the zip file name), changelog from `CHANGELOG.md`.
 6. **(you)** Screenshots on the project page (suggested: Zone tab, Pet tab, Ability search, tooltip hint, world map
    pins).
 7. New projects and files go through CurseForge moderation before they are public; the duration is not documented here.

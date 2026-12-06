@@ -15,7 +15,7 @@ bzw. das Ergebnis von `/petmentor debug`.
 ## 1. Laden ohne Fehler
 
 - [ ] Kein Lua-Fehler-Popup beim Login oder `/reload`.
-- [ ] AddOn-Liste zeigt "PetMentor" (Version 1.0.0), nicht als "inkompatibel" markiert.
+- [ ] AddOn-Liste zeigt "PetMentor" (Version 1.1.0), nicht als "inkompatibel" markiert.
 - [ ] `/petmentor help` listet die Befehle auf Deutsch.
 
 **Melden bei Fehler:** kompletten Fehlertext (Popup) kopieren.
@@ -198,7 +198,7 @@ den Inhalt durch `PetMentorDB = "kaputt"` ersetzen.)
 
 ## 17. Neues Fenster (Rahmen, Tabs, Schriften)
 
-- [ ] Fenster im Blizzard-Stil mit Porträt (Wildtier-Training-Symbol), Titel "PetMentor 1.0.0", Tabs **unten**
+- [ ] Fenster im Blizzard-Stil mit Porträt (Wildtier-Training-Symbol), Titel "PetMentor 1.1.0", Tabs **unten**
       (Zone, Fähigkeit, Gelernter Stand, Optionen); kein roter Knopfblock oben mehr, keine riesigen Schriften.
 - [ ] Verschiebbar, bleibt im Bildschirm, Position bleibt nach `/reload`, ESC schließt.
 - [ ] Listen haben die moderne Scrollleiste; Scrollen mit dem Mausrad funktioniert.
@@ -423,3 +423,12 @@ Voraussetzung: Jäger mit Pet, das nicht auf der höchsten Stufe ist.
 1. Der genaue Fehlertext (Popup) oder was angezeigt wurde statt des Erwarteten.
 2. Der Auszug `/petmentor debug` (vollständig, nach Punkt 2).
 3. Zone, Charakter (Klasse, Stufe) und was zuvor geöffnet war (Wildtier-Training, Pet gerufen, ...).
+
+## 31. Lehrtier
+
+- [ ] Wildtier mit einem Rang zähmen, den Du noch nicht gelernt hast: Pet-Reiter zeigt oben die Zeile "Lehrtier: Dein Pet kennt <Fähigkeit> <Rang>, ...", im Chat genau eine Zeile "Lehrtier: ...".
+- [ ] Pet wegschicken und wieder rufen / Gefecht verlassen: keine zweite Chatzeile für dasselbe Pet in der Sitzung (nach `/reload` ist eine neue Zeile erlaubt).
+- [ ] Mit dem Pet kämpfen, bis der Rang gelernt ist (Beast-Training-Fenster einmal öffnen oder "Rescan" im Optionen-Reiter): Chatzeile "Alles gelernt, was <Pet> Dir beibringen kann. ..." genau einmal, leiser Ton; die Hinweiszeile im Pet-Reiter verschwindet.
+- [ ] Haupt-Pet (kennt nur gelernte Ränge) rufen: weder Zeile noch Chatausgabe.
+- [ ] Lernstand unbekannt (Optionen > Lernstand zurücksetzen, nichts gelesen): keine Lehrtier-Meldung.
+- [ ] Option "Lehrtier-Hinweise" aus: keine Chatzeilen und keine Hinweiszeile im Pet-Reiter.

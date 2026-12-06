@@ -827,10 +827,12 @@ local function evidence(key)
   return e
 end
 
-local function sourceStatus(key, rank)
+-- hunterOnly: the pet spellbook is no evidence (what the hunter has learned, not what the pet carries).
+local function sourceStatus(key, rank, hunterOnly)
   local e = evidence(key)
   if e.hmax >= rank then return "known" end
   if e.complete then return "new" end
+  if hunterOnly then return e.hunterRead and "maybe_new" or "unknown_state" end
   if e.hunterRead then
     -- the pet spellbook only counts while no hunter source has data for this ability
     if e.hmax == 0 and e.pmax >= rank then return "known" end
@@ -876,14 +878,24 @@ end
 
 -- "known" | "new" (a complete source says it is missing) | "maybe_new" (only partial sources read, rank not found)
 -- | "unknown_state" (nothing read for this ability and no manual mark covers the rank)
-function K.Status(key, rank)
+local function statusOf(key, rank, hunterOnly)
   local manual = manualFor(key)
   if manual then
     local trueMax, falseMin = manualBounds(manual)
     if trueMax >= rank then return "known" end
     if falseMin and rank >= falseMin then return "new" end
   end
-  return sourceStatus(key, rank)
+  return sourceStatus(key, rank, hunterOnly)
+end
+
+function K.Status(key, rank)
+  return statusOf(key, rank, false)
+end
+
+-- Like K.Status, but only what the hunter-side sources and manual marks say: a rank carried by the pet does not count as
+-- learned. "unknown_state" while no hunter source covers the ability.
+function K.HunterStatus(key, rank)
+  return statusOf(key, rank, true)
 end
 
 function K.IsManual(key)

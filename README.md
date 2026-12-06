@@ -5,7 +5,7 @@
 [![Bugs: issues](https://img.shields.io/badge/bugs-issues-1F6FEB)](https://github.com/gorecodecom/petmentor/issues)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3DA639)](https://github.com/gorecodecom/petmentor/blob/main/LICENSE)
 
-Version 1.0.0.
+Version 1.1.0.
 
 A World of Warcraft addon for **hunters** on **WoW Forever** (client 1.60.1, `## Interface: 16001`).
 It answers two questions:
@@ -198,6 +198,15 @@ then elsewhere, then by beast level closest to the player. Each row shows the ab
 its rare/elite tag and zone; clicking the row opens that beast in the Zone tab, the "Locations" button opens the Ability tab
 with the rank and the beast selected.
 
+### Best zones section
+
+Right after "Recommended" the Pet tab has a collapsible "Best zones (N)" section with the up to 3 zones where the most new ranks
+for the pet can be learned right now. `S.BestZones(petRef, opts)` uses the same rank filters as the recommendations (new or
+probably new for the hunter, relevant for the pet, pet level requirement within 5 levels above the pet) and counts, per zone, each
+ability once with the **highest** rank taught there by a beast the player can tame; dungeon zones are skipped. Zones are sorted by
+count, then by how close the beasts' levels are to the player, then by name. A row shows the zone with the number of new ranks and
+the abilities with their ranks (yellow when the pet level is not reached yet); clicking it opens the zone in the Zone tab.
+
 ### Unit tooltip hint
 
 Hunters only, option "Show taught pet ranks in unit tooltips" (default on). Mousing over a beast of the data adds one line per
@@ -253,6 +262,17 @@ button that opens the zone. A `*` marks a rank that is only probably new. In com
   is limited: the alerted set of `ability:rank` is remembered per character and zone (`PetMentorCharDB.alertSeen[zone]`) and
   the popup appears again only when the set gained a rank that was not in the stored signature. The learned-state reset
   button and `/petmentor alert reset` clear it. While the learned state is unknown there is no alert, only a one-time hint.
+
+### Teacher pet
+
+Hunters only (option "Teacher pet hints", default on). In WoW Forever a beast ability rank is learned by fighting with a tamed
+beast that carries it. The active pet is a teacher pet when its own spellbook (`K.ScanPetBook`) holds a wild rank whose
+**hunter-side** status (`K.HunterStatus`: hunter sources and manual marks only, the pet book is no evidence) is new or probably
+new. `P.TeacherRanks()` returns that list; it is empty, and "not judged", without a pet, with an unreadable pet book or while the
+learned state is unknown. The Pet tab shows two short lines above "Teach" (green: the ranks not learned yet; grey: fight with it until they are learned), and `UI/PetAlerts.lua` prints one chat line per pet
+GUID and session on `UNIT_PET` (rechecked after 1 and 3 seconds). When the learned state changes (`KNOWLEDGE_CHANGED`) and a pet
+that was a teacher pet has nothing left to teach, one line says so (with the mild hunger sound). Nothing is abandoned or stabled
+automatically. Chat output also works in combat; no frames are involved.
 
 ### Pet alerts
 

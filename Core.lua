@@ -13,7 +13,7 @@ local function metadata(field)
     if ok then return value end
   end
 end
-PM.version = metadata("Version") or "1.0.0"
+PM.version = metadata("Version") or "1.1.0"
 
 PM.DEFAULTS = {
   autoMode = true,
@@ -31,9 +31,10 @@ PM.DEFAULTS = {
   hungerAlert = true,
   hungerContent = true,
   rareAlert = true,
+  teacherHint = true,
 }
 PM.SETTING_ORDER = { "autoMode", "alertChat", "alertFrame", "alertPetOnly", "showAll", "worldMapPins", "minimapPins", "tomtom", "petTabOnTrainer", "tooltipHint",
-  "hungerAlert", "hungerContent", "rareAlert" }
+  "hungerAlert", "hungerContent", "rareAlert", "teacherHint" }
 
 -- Where each SavedVariable came from: "loaded", or "defaulted" when the client handed us nothing usable.
 PM.svStatus = { db = "not checked", char = "not checked" }

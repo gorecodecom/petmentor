@@ -154,7 +154,7 @@ local function newAlert(cfg)
       b:SetAttribute("type", "macro")
       b:SetAttribute("macrotext", spec.button.macro)
     end
-    b:SetText(spec.button.text)
+    UI.SetButtonLabel(b, spec.button.text)
     if self:positionButton(b) then b:Show() else b:Hide() end
   end
 
@@ -374,6 +374,41 @@ PM.RegisterEvent("BAG_UPDATE", requestHungerRefresh)
 PM.RegisterEvent("BAG_UPDATE_DELAYED", requestHungerRefresh)
 PM.On("SETTINGS_CHANGED", function() A.CheckHunger() end)
 PM.On("PLAYER_LOGIN", function() PM.After(5, A.CheckHunger) end)
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Teacher pet: the active pet carries ranks the hunter has not learned. One chat line per pet GUID and session, and one
+-- line when everything it carried is learned.
+
+local teacherAnnounced, teacherActive = {}, {}
+
+function A.CheckTeacher()
+  if not PM.Setting("teacherHint") or not PM.IsHunter() or not P.HasPet() then return end
+  local guid = petGuid()
+  if not guid then return end
+  local list, judged = P.TeacherRanks()
+  if #list > 0 then
+    teacherActive[guid] = true
+    if not teacherAnnounced[guid] then
+      teacherAnnounced[guid] = true
+      PM.Print(P.TeacherText(list))
+    end
+  elseif judged and teacherActive[guid] then
+    teacherActive[guid] = nil
+    PM.Print(string.format(L.teacher_done, PM.Str(P.Info().name or "?")))
+    A.PlaySound("hunger")
+  end
+end
+
+local function checkTeacherSoon()
+  A.CheckTeacher()
+  for _, delay in ipairs(PET_RECHECK) do PM.After(delay, A.CheckTeacher) end
+end
+
+PM.RegisterEvent("UNIT_PET", function(_, unit)
+  if unit == "player" then checkTeacherSoon() end
+end)
+PM.On("KNOWLEDGE_CHANGED", function() A.CheckTeacher() end)
+PM.On("PLAYER_LOGIN", function() PM.After(5, A.CheckTeacher) end)
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Rare tameable beasts

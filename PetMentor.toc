@@ -3,7 +3,7 @@
 ## Notes: Shows which new pet ability ranks a hunter can still learn from beasts in a zone, and where those beasts are.
 ## Notes-deDE: Zeigt Jägern, welche neuen Pet-Fähigkeitsränge sie in einer Zone noch von Wildtieren lernen können und wo diese zu finden sind.
 ## Author: PetMentor contributors
-## Version: 1.0.0
+## Version: 1.1.0
 ## SavedVariables: PetMentorDB
 ## SavedVariablesPerCharacter: PetMentorCharDB
 ## OptionalDeps: TomTom

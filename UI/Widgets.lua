@@ -166,8 +166,29 @@ function UI.SecureButton(name, width, height)
     b.bg:SetAllPoints()
   end
   pcall(b.RegisterForClicks, b, "AnyUp", "AnyDown")
+  b:HookScript("OnEnter", function(self)
+    local fs = self:GetFontString()
+    if not (GameTooltip and self.pmFullText and fs and fs.IsTruncated and fs:IsTruncated()) then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(self.pmFullText, 1, 0.82, 0)
+    GameTooltip:Show()
+  end)
+  b:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   b:Hide()
   return b
+end
+
+-- Sets a button label that stays inside the button: one line, cut with "..." when too long. The full text is shown
+-- in a tooltip on hover when it was cut.
+function UI.SetButtonLabel(b, text)
+  b:SetText(text)
+  b.pmFullText = text
+  local fs = b:GetFontString()
+  if not fs then return end
+  local width = b:GetWidth()
+  if type(width) == "number" and width > 20 then fs:SetWidth(width - 20) end
+  fs:SetWordWrap(false)
+  if fs.SetMaxLines then fs:SetMaxLines(1) end
 end
 
 -- Check button with a label to its right. Returns the button (:SetChecked / :GetChecked work for both variants).

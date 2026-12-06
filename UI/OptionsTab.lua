@@ -9,10 +9,10 @@ local otab = { checks = {} }
 local OPTION_LABELS = {
   autoMode = "opt_auto", alertChat = "opt_alert_chat", alertFrame = "opt_alert_frame", alertPetOnly = "opt_alert_pet", showAll = "opt_show_all",
   worldMapPins = "opt_worldmap", minimapPins = "opt_minimap", tomtom = "opt_tomtom", petTabOnTrainer = "opt_pet_tab", tooltipHint = "opt_tooltip_hint",
-  hungerAlert = "opt_hunger", hungerContent = "opt_hunger_content", rareAlert = "opt_rare",
+  hungerAlert = "opt_hunger", hungerContent = "opt_hunger_content", rareAlert = "opt_rare", teacherHint = "opt_teacher",
 }
 -- Settings fill two columns: the first ROWS rows on the left, the rest (and the minimap button) on the right.
-local ROWS, ROW_H, COLUMN_X = 7, 28, 380
+local ROWS, ROW_H, COLUMN_X = 8, 28, 380
 
 local function slot(index)
   if index <= ROWS then return 10, -10 - (index - 1) * ROW_H end
