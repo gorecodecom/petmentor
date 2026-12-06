@@ -567,6 +567,11 @@ local function featureSuite(PM)
     petbook = { at = 1, ranks = { Claw = { [3] = true } }, cover = {} } }
   teacher = P.TeacherRanks()
   check(#teacher == 1, "teacher pet: a stored pet book record does not make the rank learned")
+  PetMentorCharDB.known = { beasttraining = { at = 1, ranks = { Claw = { [1] = true } }, cover = { abilities = { Claw = true } } } }
+  petSpells = { { name = "Klaue", subName = "Rang 1", itemType = 1, spellID = 1 }, { name = "Überschall", subName = "Rang 1", itemType = 1, spellID = 2 } }
+  teacher, judged = P.TeacherRanks()
+  check(#teacher == 0 and not judged, "teacher pet: no verdict while any carried ability has an unknown learned state")
+  petSpells = { { name = "Klaue", subName = "Rang 3", itemType = 1, spellID = 1 } }
   PetMentorCharDB.known = savedKnown
   petOut = false
   teacher, judged = P.TeacherRanks()

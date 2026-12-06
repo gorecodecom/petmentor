@@ -161,19 +161,21 @@ end
 
 -- Wild ranks the active pet's spellbook carries that the hunter has not learned (hunter status new or maybe_new):
 -- { { key, name, rank }, ... } sorted by name and rank. The second result is false when this cannot be judged (no pet,
--- not a hunter, spellbook unreadable, learned state unknown): the list is empty then, and "empty" does not mean "done".
+-- not a hunter, spellbook unreadable, learned state unknown for any wild ability the pet carries): "empty" then does not
+-- mean "done".
 function P.TeacherRanks()
   local list = {}
   if not PM.IsHunter() or not P.HasPet() or not K.HasState() or not K.PetKnownRanks() then return list, false end
   local book = K.ScanPetBook()
   if not book then return list, false end
-  local judged = false
+  local sawWild, unknown = false, false
   for key, set in pairs(book) do
     local ab = PM.Data.Abilities and PM.Data.Abilities[key]
     if ab and ab.kind == "wild" then
       for rank in pairs(set) do
         local status = K.HunterStatus(key, rank)
-        if status ~= "unknown_state" then judged = true end
+        sawWild = true
+        if status == "unknown_state" then unknown = true end
         if status == "new" or status == "maybe_new" then
           list[#list + 1] = { key = key, name = PM.AbilityName(key), rank = rank }
         end
@@ -184,7 +186,7 @@ function P.TeacherRanks()
     if a.name ~= b.name then return a.name < b.name end
     return a.rank < b.rank
   end)
-  return list, judged
+  return list, sawWild and not unknown
 end
 
 -- Hint sentence for a teacher list.
