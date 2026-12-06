@@ -204,7 +204,8 @@ Right after "Recommended" the Pet tab has a collapsible "Best zones (N)" section
 for the pet can be learned right now. `S.BestZones(petRef, opts)` uses the same rank filters as the recommendations (new or
 probably new for the hunter, relevant for the pet, pet level requirement within 5 levels above the pet) and counts, per zone, each
 ability once with the **highest** rank taught there by a beast the player can tame; dungeon zones are skipped. Zones are sorted by
-count, then by how close the beasts' levels are to the player, then by name. A row shows the zone with the number of new ranks and
+count, then by proximity (current zone, same continent, elsewhere), then by how close the beasts' levels are to the player, then
+by name. A row shows the zone with the number of new ranks and
 the abilities with their ranks (yellow when the pet level is not reached yet); clicking it opens the zone in the Zone tab.
 
 ### Unit tooltip hint

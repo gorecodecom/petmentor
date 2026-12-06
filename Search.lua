@@ -824,9 +824,11 @@ end
 
 -- The zones where the most abilities can gain a new rank for the pet right now. Candidate ranks are filtered like in
 -- S.Recommendations; per zone and ability only the highest rank taught there by a tameable beast counts. Dungeon zones are
--- skipped. Sorted by count, then mean level distance of the chosen beasts to the player, then zone name.
--- opts: petLevel, playerLevel, levelSlack (5), limit (3).
--- Returns list of { zoneKey, zoneName, count, items = { { key, name, icon, rank, stretch }, ... } } with items sorted by name.
+-- skipped. Sorted by count, then zone tier (0 opts.zoneKey, 1 same continent, 2 elsewhere), then mean level distance of
+-- the chosen beasts to the player, then zone name.
+-- opts: petLevel, playerLevel, levelSlack (5), limit (3), zoneKey, continentOf(zoneKey) (default via C_Map).
+-- Returns list of { zoneKey, zoneName, count, tier, items = { { key, name, icon, rank, stretch }, ... } } with items
+-- sorted by name.
 function S.BestZones(petRef, opts)
   opts = opts or {}
   if not petRef then return {} end
@@ -834,6 +836,9 @@ function S.BestZones(petRef, opts)
   local slack = opts.levelSlack or 5
   local petLevel = opts.petLevel
   local level = opts.playerLevel or playerLevel()
+  local here = opts.zoneKey
+  local base = opts.continentOf or continentOf
+  local continent = here and base(here) or nil
   local zones = {}
   for key, ab in pairs(PM.Data.Abilities or {}) do
     if ab.kind == "wild" then
@@ -880,11 +885,19 @@ function S.BestZones(petRef, opts)
     local sum = 0
     for _, item in ipairs(zone.items) do sum = sum + item.diff end
     zone.diff = sum / zone.count
+    if zone.zoneKey == here then
+      zone.tier = 0
+    elseif continent and base(zone.zoneKey) == continent then
+      zone.tier = 1
+    else
+      zone.tier = 2
+    end
     table.sort(zone.items, function(a, b) return a.name < b.name end)
     list[#list + 1] = zone
   end
   table.sort(list, function(a, b)
     if a.count ~= b.count then return a.count > b.count end
+    if a.tier ~= b.tier then return a.tier < b.tier end
     if a.diff ~= b.diff then return a.diff < b.diff end
     return a.zoneName < b.zoneName
   end)

@@ -586,8 +586,9 @@ local function refresh()
     local ref = P.Reference()
     local playerLevel = UnitLevel and UnitLevel("player") or nil
     if PM.IsSecret(playerLevel) or type(playerLevel) ~= "number" then playerLevel = nil end
-    data.recs = PM.Search.Recommendations(ref, PM.Search.CurrentZone(), { petLevel = data.info.level, playerLevel = playerLevel })
-    data.bestZones = PM.Search.BestZones(ref, { petLevel = data.info.level, playerLevel = playerLevel })
+    local zoneKey = PM.Search.CurrentZone()
+    data.recs = PM.Search.Recommendations(ref, zoneKey, { petLevel = data.info.level, playerLevel = playerLevel })
+    data.bestZones = PM.Search.BestZones(ref, { petLevel = data.info.level, playerLevel = playerLevel, zoneKey = zoneKey })
   end
   ptab.data = data
   ptab.food = data.info.exists and P.FoodList(data.info, ptab.feedSel) or nil

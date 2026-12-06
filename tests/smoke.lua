@@ -538,6 +538,37 @@ local function featureSuite(PM)
     "best zones: limit keeps the best zones")
   check(#S.BestZones(bzRef, { petLevel = 40, playerLevel = 60 }) == 3, "best zones: default limit is three")
   check(#S.BestZones(nil, bzOpts) == 0, "best zones: no pet reference, no zones")
+  -- proximity breaks count ties: current zone, then same continent, then elsewhere
+  local tied
+  for i = 2, #zones do
+    if zones[i].count == zones[1].count then tied = zones[i] break end
+  end
+  check(tied ~= nil, "best zones: fixture has a count tie for the top zone")
+  if tied then
+    local near = S.BestZones(bzRef, { petLevel = 10, playerLevel = 40, limit = 500, zoneKey = tied.zoneKey,
+      continentOf = opts.continentOf })
+    check(near[1].zoneKey == tied.zoneKey and near[1].tier == 0, "best zones: the current zone wins a count tie")
+    local proxSorted, sameContinentFirst = true, true
+    for i, z in ipairs(near) do
+      local prev = near[i - 1]
+      if prev and (prev.count < z.count or (prev.count == z.count and (prev.tier > z.tier
+          or (prev.tier == z.tier and (prev.diff > z.diff or (prev.diff == z.diff and prev.zoneName > z.zoneName)))))) then
+        proxSorted = false
+      end
+      local expectTier = z.zoneKey == tied.zoneKey and 0
+        or (continents[z.zoneKey] == continents[tied.zoneKey] and 1 or 2)
+      if z.tier ~= expectTier then sameContinentFirst = false end
+    end
+    check(proxSorted, "best zones: sorted by count, zone tier, level distance, name")
+    check(sameContinentFirst, "best zones: tier 1 for the current continent, 2 elsewhere")
+  end
+  local weaker = zones[#zones]
+  if weaker.count < zones[1].count then
+    local far = S.BestZones(bzRef, { petLevel = 10, playerLevel = 40, limit = 500, zoneKey = weaker.zoneKey,
+      continentOf = opts.continentOf })
+    check(far[1].count == zones[1].count and far[1].zoneKey ~= weaker.zoneKey,
+      "best zones: proximity never beats a higher count")
+  end
 
   -- teacher pet: the pet carries ranks the hunter has not learned
   local savedKnown = PetMentorCharDB.known

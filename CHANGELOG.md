@@ -3,7 +3,8 @@
 ## 1.1.0
 
 - Pet tab: new collapsible "Best zones (N)" section after "Recommended" with the up to 3 zones where the most new ranks for
-  the current pet can be learned right now, listing the abilities and ranks; clicking a zone opens it in the Zone tab.
+  the current pet can be learned right now, listing the abilities and ranks; on equal counts the current zone comes first,
+  then zones on the same continent; clicking a zone opens it in the Zone tab.
 - Teacher pet hints (option "Teacher pet hints", default on): when the active pet carries a rank you have not learned yet, the
   Pet tab shows a hint on top and chat names the ranks once per pet; once everything is learned, chat says the pet can be
   released and your main pet taken out of the stable.
