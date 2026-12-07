@@ -27,6 +27,8 @@ PetMentor has no runtime dependency on other addons. TomTom is optional.
 | ![Zone tab: beasts of the zone with 3D model, what they teach and spawn map](media/screenshots/01-zone-tab.jpg) | ![Ability search: every beast that teaches each rank](media/screenshots/03-ability-search.jpg) |
 | **Pet tab** | **Learned ranks** |
 | ![Pet tab: pet info, Feed button and ranks to teach](media/screenshots/04-pet-tab-teach.jpg) | ![Learned tab: ranks your hunter knows](media/screenshots/07-learned-tab.jpg) |
+| **Best zones** | **Teacher pet** |
+| ![Pet tab: best zones for new ranks of the current pet](media/screenshots/09-pet-tab-best-zones.jpg) | ![Chat: teacher pet hint after taming](media/screenshots/10-teacher-pet-hint.jpg)<br>![Chat: everything the teacher pet can teach is learned](media/screenshots/11-teacher-pet-done.jpg) |
 
 More in [`media/screenshots/`](media/screenshots/).
 
